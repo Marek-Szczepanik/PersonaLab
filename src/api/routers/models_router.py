@@ -35,7 +35,8 @@ async def get_models():
         )
     finally:
         await client.close()
-    models = [name for name, info in zip(names, infos) if supports_chat(info)]
+    # Od nejmenšího modelu po největší, aby bylo v matici vidět srovnání podle velikosti.
+    models = sorted((name for name, info in zip(names, infos) if supports_chat(info)), key=lambda name: (sizes[name] or 0, name))
     known = load_model_info()
     details = {}
     for name in models:

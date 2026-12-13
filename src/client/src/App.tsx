@@ -50,7 +50,7 @@ export default function App() {
       const data = await getModels()
       setModels(data.models)
       setModelDetails(data.details)
-      setSelectedModels(current => current.filter(model => data.models.includes(model)))
+      setSelectedModels(current => data.models.filter(model => current.includes(model)))
     } catch (error) { setModelsError(errorMessage(error)) }
     finally { setModelsLoading(false) }
   }, [])
@@ -67,7 +67,7 @@ export default function App() {
       if (!active) return
       setModels(data.models)
       setModelDetails(data.details)
-      setSelectedModels(data.models.slice(0, 2))
+      setSelectedModels(data.models)
     }).catch(error => { if (active) setModelsError(errorMessage(error)) })
       .finally(() => { if (active) setModelsLoading(false) })
     void getHealth().then(data => {
@@ -206,7 +206,7 @@ export default function App() {
               selected={selectedModels}
               loading={modelsLoading}
               error={modelsError}
-              onChange={selected => { setSelectedModels(selected); setResults({}) }}
+              onChange={selected => { setSelectedModels(models.filter(model => selected.includes(model))); setResults({}) }}
               onRetry={() => void loadModels()}
             />
           </fieldset>
