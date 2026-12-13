@@ -6,7 +6,7 @@ import httpx
 import ollama
 from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from api.rag.index import (
     CHUNK_OVERLAP,
@@ -25,11 +25,26 @@ from api.repositories.persona_repository import load_personas
 
 # Počet úryvků v jedné dávce embeddings.
 BATCH_SIZE = 32
+# Úrovně nadpisů, podle kterých se dělí Markdown.
+MARKDOWN_HEADERS = [("#" * level, f"h{level}") for level in range(1, 7)]
+
+
+def split_document(text: str, suffix: str) -> list[str]:
+    """Markdown rozdělí podle nadpisů a ke každému úryvku přidá cestu nadpisů; text jen podle délky."""
+    if suffix.lower() != ".md":
+        return RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).split_text(text)
+    parts = []
+    for section in MarkdownHeaderTextSplitter(MARKDOWN_HEADERS, strip_headers=True).split_text(text):
+        heading = " > ".join(str(section.metadata[key]) for _, key in MARKDOWN_HEADERS if key in section.metadata)
+        prefix = f"{heading}\n\n" if heading else ""
+        size = max(CHUNK_SIZE - len(prefix), CHUNK_SIZE // 2)
+        splitter = RecursiveCharacterTextSplitter(chunk_size=size, chunk_overlap=min(CHUNK_OVERLAP, size // 4))
+        parts.extend(prefix + part for part in splitter.split_text(section.page_content))
+    return parts
 
 
 def collect_chunks() -> tuple[list[str], dict[str, dict[str, dict]], list[Document]]:
     """Načte dokumenty existujících person a rozdělí je na úryvky s identifikačními metadaty."""
-    splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     try:
         persona_ids = [persona.id for persona in load_personas()]
     except OSError as error:
@@ -51,7 +66,7 @@ def collect_chunks() -> tuple[list[str], dict[str, dict[str, dict]], list[Docume
                 raise RagError(f"Soubor {label} není v kódování UTF-8. Uložte ho jako UTF-8 a indexaci zopakujte.") from error
             except OSError as error:
                 raise RagError(f"Soubor {label} nelze přečíst.") from error
-            parts = splitter.split_text(text)
+            parts = split_document(text, path.suffix)
             sources.setdefault(persona_id, {})[path.name] = {"sha256": digest, "chunks": len(parts)}
             for number, part in enumerate(parts):
                 chunk_id = f"{persona_id}/{path.name}#{number}"

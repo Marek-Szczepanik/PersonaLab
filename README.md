@@ -110,7 +110,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 
 ## Podklady osobností
 
-- Podklady se ukládají jako textové soubory **.txt** v kódování UTF-8 do složky pojmenované podle `id` osobnosti:
+- Podklady se ukládají jako soubory **.md** nebo **.txt** v kódování UTF-8 do složky pojmenované podle `id` osobnosti:
   ```text
   data/documents/
   ├── kant/
@@ -119,6 +119,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
       └── demo.txt
   ```
 - Soubory lze libovolně nahradit nebo doplnit dalšími bez úprav kódu.
+- Soubory **.md** se dělí podle nadpisů a každý úryvek začíná cestou nadpisů, ze které pochází.
 - Po každém přidání, změně nebo odstranění dokumentu spusťte indexaci znovu:
   ```bash
   # spouštějte z kořene projektu s aktivovaným virtuálním prostředím

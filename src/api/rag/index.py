@@ -22,6 +22,8 @@ INDEX_PATH = PROJECT_DIR / "data" / "rag_index" / "index.json"
 INDEX_FORMAT = 1
 # Výchozí embedding model.
 DEFAULT_EMBED_MODEL = "bge-m3"
+# Podporované typy podkladů.
+SUPPORTED_SUFFIXES = {".txt", ".md"}
 # Délka úryvku ve znacích.
 CHUNK_SIZE = 800
 # Překryv sousedních úryvků ve znacích.
@@ -41,12 +43,12 @@ def create_embeddings(model: str) -> OllamaEmbeddings:
 
 
 def persona_source_files(persona_id: str) -> list[Path]:
-    """Vrátí soubory .txt přímo ve složce persony; symlinky a cesty mimo data/documents/ přeskočí."""
+    """Vrátí soubory .txt a .md přímo ve složce persony; symlinky a cesty mimo data/documents/ přeskočí."""
     folder = DOCUMENTS_DIR / persona_id
     if folder.is_symlink() or not folder.is_dir() or folder.resolve().parent != DOCUMENTS_DIR.resolve():
         return []
     return sorted(
-        (path for path in folder.iterdir() if path.suffix.lower() == ".txt" and not path.is_symlink() and path.is_file()),
+        (path for path in folder.iterdir() if path.suffix.lower() in SUPPORTED_SUFFIXES and not path.is_symlink() and path.is_file()),
         key=lambda path: path.name.casefold(),
     )
 
