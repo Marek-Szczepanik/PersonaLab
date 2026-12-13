@@ -26,10 +26,12 @@ export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProp
       {result ? (
         <>
           <div className="answer-header">
-            <span className={`answer-status status-${result.status}`} role="status">{statusLabels[result.status]}</span>
+            <div className="answer-meta">
+              <span className={`answer-status status-${result.status}`} role="status">{statusLabels[result.status]}</span>
+              {result.context && <span className="answer-sources">{sourcesLabel(result.context, anonymous)}</span>}
+            </div>
             {result.status === 'generating' && <button type="button" className="text-button" onClick={onSkip}>Přeskočit</button>}
           </div>
-          {result.context && <p className="answer-sources">{sourcesLabel(result.context, anonymous)}</p>}
           {result.context?.warning && <p className="answer-warning">{result.context.warning}</p>}
           {result.text && <p className="answer-text">{result.text}</p>}
           {result.status === 'error' && <p className="answer-error" role="alert">{result.error}</p>}
