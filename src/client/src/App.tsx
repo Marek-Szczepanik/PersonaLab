@@ -5,6 +5,7 @@ import CreatePersonaDialog from './components/CreatePersonaDialog'
 import ModelSelector from './components/ModelSelector'
 import PersonaSelector from './components/PersonaSelector'
 import QuestionForm from './components/QuestionForm'
+import SelectorsToggle from './components/SelectorsToggle'
 import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
 import type { Model, ModelDetails } from './types/ModelTypes'
@@ -24,6 +25,7 @@ export default function App() {
   const [modelsError, setModelsError] = useState('')
   const [apiStatus, setApiStatus] = useState('Připojování…')
   const [anonymous, setAnonymous] = useState(false)
+  const [selectorsOpen, setSelectorsOpen] = useState(true)
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [results, setResults] = useState<ComparisonResults>({})
@@ -191,7 +193,7 @@ export default function App() {
       </header>
       <main className="workspace">
         <section className="comparison-panel" aria-label="Porovnání person a modelů">
-          <fieldset className="selectors" disabled={comparing}>
+          {selectorsOpen && <fieldset id="selectors" className="selectors" disabled={comparing}>
             <PersonaSelector
               personas={personas}
               selected={selectedPersonas}
@@ -209,8 +211,14 @@ export default function App() {
               onChange={selected => { setSelectedModels(models.filter(model => selected.includes(model))); setResults({}) }}
               onRetry={() => void loadModels()}
             />
-          </fieldset>
+          </fieldset>}
           <div className="matrix-toolbar">
+            <SelectorsToggle
+              open={selectorsOpen}
+              personaCount={chosenPersonas.length}
+              modelCount={selectedModels.length}
+              onToggle={() => setSelectorsOpen(open => !open)}
+            />
             <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
           </div>
           <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} anonymous={anonymous} results={results} onSkip={handleSkip} />

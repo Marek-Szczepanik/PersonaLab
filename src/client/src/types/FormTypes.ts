@@ -6,6 +6,14 @@ export interface CreatePersonaDialogProps {
   onCreated: (persona: Persona) => void
 }
 
+/** Přepínač zobrazení panelu s výběrem person a modelů. */
+export interface SelectorsToggleProps {
+  open: boolean
+  personaCount: number
+  modelCount: number
+  onToggle: () => void
+}
+
 /** Řízený přepínač skrytí jmen v matici. */
 export interface AnonymousToggleProps {
   checked: boolean

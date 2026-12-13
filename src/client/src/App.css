@@ -36,7 +36,9 @@
 .field-error, .field-hint { margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .field-error { color: #a34757; }
 .text-button { border: 0; padding: 0; color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.matrix-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 19px 28px; }
+.matrix-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 28px; }
+.selectors-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; color: #81758e; font-size: 13px; }
+.selectors-toggle:hover { color: var(--accent); }
 .anonymous-toggle { display: flex; gap: 8px; align-items: center; color: #81758e; font-size: 13px; cursor: pointer; position: relative; }
 .anonymous-toggle input { position: absolute; opacity: 0; width: 28px; height: 18px; margin: 0; }
 .switch-track { display: inline-block; width: 28px; height: 16px; border-radius: 12px; background: #e2dce9; position: relative; pointer-events: none; }
