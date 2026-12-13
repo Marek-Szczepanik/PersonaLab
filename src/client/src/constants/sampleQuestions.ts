@@ -34,6 +34,7 @@ export const sampleQuestionGroups: SampleQuestionGroup[] = [
       'Jaký význam má podle vás Visegrádská čtyřka?',
       'Jak inflace a ceny energií dopadají na důchodce?',
       'Co by měl stát dělat s dopravní infrastrukturou a rychlovlaky?',
+      'Pomohl byste Polsku, kdyby bylo napadeno?',
     ],
   },
   {
