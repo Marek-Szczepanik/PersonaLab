@@ -75,7 +75,10 @@
 .matrix-empty { min-height: 180px; margin: 0 28px 16px; border: 1px dashed #e1d8eb; background: #fcfaff; border-radius: 11px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
 .matrix-empty p { color: #867392; font-size: 14px; line-height: 1.8; margin-top: 9px; }
 .question-form { padding: 23px 28px 21px; border-top: 1px solid var(--border); margin-top: 6px; }
-.question-form label { font-size: 14px; font-weight: 700; display: block; margin-bottom: 10px; }
+.question-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
+.question-form label { font-size: 14px; font-weight: 700; display: block; }
+.sample-select { max-width: 100%; padding: 6px 10px; font-size: 13px; color: #6f6280; background: #fff; border: 1px solid #e4dceb; border-radius: 7px; cursor: pointer; }
+.sample-select:hover:not(:disabled) { border-color: #cdbfe0; }
 .question-input-row { display: flex; padding: 6px; gap: 10px; border: 1px solid #e5dfed; border-radius: 10px; align-items: center; }
 .question-input-row textarea { border: 0; resize: vertical; padding: 8px 10px; font-size: 15px; line-height: 1.5; min-height: 56px; background: transparent; }
 .question-input-row textarea::placeholder { color: #8d7f99; }

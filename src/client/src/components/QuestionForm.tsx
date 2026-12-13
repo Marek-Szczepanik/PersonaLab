@@ -1,10 +1,27 @@
+import { sampleQuestionGroups } from '../constants/sampleQuestions'
 import type { QuestionFormProps } from '../types/FormTypes'
 
-/** Odešle neprázdnou otázku a během generování zabrání změně zadání. */
+/** Odešle neprázdnou otázku, nabídne ukázkové otázky a během generování zabrání změně zadání. */
 export default function QuestionForm({ question, onChange, onSubmit, onStop, busy, canSubmit }: QuestionFormProps) {
   return (
     <form className="question-form" onSubmit={event => { event.preventDefault(); if (canSubmit) onSubmit() }}>
-      <label htmlFor="question">Otázka</label>
+      <div className="question-heading">
+        <label htmlFor="question">Otázka</label>
+        <select
+          className="sample-select"
+          aria-label="Vložit ukázkovou otázku"
+          value=""
+          disabled={busy}
+          onChange={event => { if (event.target.value) onChange(event.target.value) }}
+        >
+          <option value="">Ukázková otázka…</option>
+          {sampleQuestionGroups.map(group => (
+            <optgroup key={group.label} label={group.label}>
+              {group.questions.map(text => <option key={text} value={text}>{text}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </div>
       <div className="question-input-row">
         <textarea
           id="question"
