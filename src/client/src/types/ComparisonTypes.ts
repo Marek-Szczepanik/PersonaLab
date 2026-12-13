@@ -1,4 +1,4 @@
-import type { Model } from './ModelTypes'
+import type { Model, ModelDetails } from './ModelTypes'
 import type { Persona } from './PersonaTypes'
 
 /** Průběžný stav jedné kombinace persony a modelu. */
@@ -43,6 +43,7 @@ export interface ComparisonRequest {
 export interface ComparisonMatrixProps {
   personas: Persona[]
   models: Model[]
+  modelDetails: Record<Model, ModelDetails>
   anonymous: boolean
   results: ComparisonResults
   onSkip: (personaId: string, model: Model) => void

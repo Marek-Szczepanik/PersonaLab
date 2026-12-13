@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     documents_dir: Path = PROJECT_DIR / "data" / "documents"
     # Soubor s indexem.
     index_path: Path = PROJECT_DIR / "data" / "rag_index" / "index.json"
+    # Soubor s údaji o modelech.
+    models_info_path: Path = PROJECT_DIR / "data" / "models.json"
 
     # Embedding model v Ollamě.
     embed_model: str = Field(default="bge-m3", min_length=1)
@@ -42,7 +44,7 @@ class Settings(BaseSettings):
     # Počet zapamatovaných výsledků vyhledávání.
     search_cache_size: int = Field(default=64, ge=1)
 
-    @field_validator("personas_dir", "documents_dir", "index_path")
+    @field_validator("personas_dir", "documents_dir", "index_path", "models_info_path")
     @classmethod
     def resolve_path(cls, value: Path) -> Path:
         """Relativní cesty bere vůči kořeni projektu, ne vůči aktuální složce."""

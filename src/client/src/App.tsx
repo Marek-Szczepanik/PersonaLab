@@ -7,7 +7,7 @@ import PersonaSelector from './components/PersonaSelector'
 import QuestionForm from './components/QuestionForm'
 import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
-import type { Model } from './types/ModelTypes'
+import type { Model, ModelDetails } from './types/ModelTypes'
 import type { ComparisonEvent, ComparisonResults, ComparisonRun } from './types/ComparisonTypes'
 import './App.css'
 
@@ -15,6 +15,7 @@ import './App.css'
 export default function App() {
   const [personas, setPersonas] = useState<Persona[]>([])
   const [models, setModels] = useState<Model[]>([])
+  const [modelDetails, setModelDetails] = useState<Record<Model, ModelDetails>>({})
   const [selectedPersonas, setSelectedPersonas] = useState<string[]>([])
   const [selectedModels, setSelectedModels] = useState<Model[]>([])
   const [personasLoading, setPersonasLoading] = useState(true)
@@ -47,8 +48,9 @@ export default function App() {
     setModelsError('')
     try {
       const data = await getModels()
-      setModels(data)
-      setSelectedModels(current => current.filter(model => data.includes(model)))
+      setModels(data.models)
+      setModelDetails(data.details)
+      setSelectedModels(current => current.filter(model => data.models.includes(model)))
     } catch (error) { setModelsError(errorMessage(error)) }
     finally { setModelsLoading(false) }
   }, [])
@@ -63,8 +65,9 @@ export default function App() {
       .finally(() => { if (active) setPersonasLoading(false) })
     void getModels().then(data => {
       if (!active) return
-      setModels(data)
-      setSelectedModels(data.slice(0, 2))
+      setModels(data.models)
+      setModelDetails(data.details)
+      setSelectedModels(data.models.slice(0, 2))
     }).catch(error => { if (active) setModelsError(errorMessage(error)) })
       .finally(() => { if (active) setModelsLoading(false) })
     void getHealth().then(data => {
@@ -210,7 +213,7 @@ export default function App() {
           <div className="matrix-toolbar">
             <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
           </div>
-          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} anonymous={anonymous} results={results} onSkip={handleSkip} />
+          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} anonymous={anonymous} results={results} onSkip={handleSkip} />
           <QuestionForm
             question={question}
             onChange={value => { setQuestion(value); setResults({}) }}

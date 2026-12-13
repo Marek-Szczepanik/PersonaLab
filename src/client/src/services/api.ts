@@ -111,9 +111,9 @@ export function getPersonas() {
 }
 
 /** Načte skutečně nainstalované modely Ollamy. */
-export async function getModels() {
+export async function getModels(): Promise<ModelsResponse> {
   const data = await request<ModelsResponse>('/models')
-  return [...new Set(data.models)]
+  return { models: [...new Set(data.models)], details: data.details ?? {} }
 }
 
 /** Uloží novou osobnost; existující konfigurace backend nepřepisuje. */

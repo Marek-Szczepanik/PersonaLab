@@ -1,9 +1,23 @@
 import type { CSSProperties } from 'react'
 import AnswerCard from './AnswerCard'
 import type { ComparisonMatrixProps } from '../types/ComparisonTypes'
+import type { ModelDetails } from '../types/ModelTypes'
+
+/** Shrne výrobce, datum vydání a velikost modelu do jednoho řádku; neznámé údaje vynechá. */
+function modelSummary(details?: ModelDetails): string {
+  if (!details) return ''
+  const parts = []
+  if (details.company) parts.push(details.company)
+  if (details.released) {
+    const [year, month] = details.released.split('-')
+    parts.push(`${Number(month)}/${year}`)
+  }
+  if (details.size) parts.push(`${(details.size / 1e9).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} GB`)
+  return parts.join(' · ')
+}
 
 /** Vykreslí libovolný počet řádků person a sloupců modelů. */
-export default function ComparisonMatrix({ personas, models, anonymous, results, onSkip }: ComparisonMatrixProps) {
+export default function ComparisonMatrix({ personas, models, modelDetails, anonymous, results, onSkip }: ComparisonMatrixProps) {
   if (personas.length === 0 || models.length === 0) {
     return (
       <div className="matrix-empty">
@@ -22,6 +36,7 @@ export default function ComparisonMatrix({ personas, models, anonymous, results,
             {models.map(model => (
               <th scope="col" key={model}>
                 <span>{model}</span>
+                {modelSummary(modelDetails[model]) && <small>{modelSummary(modelDetails[model])}</small>}
               </th>
             ))}
           </tr>

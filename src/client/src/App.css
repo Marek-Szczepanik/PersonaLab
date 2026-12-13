@@ -50,12 +50,13 @@
 .comparison-table { --corner-col: 200px; --model-col: 300px; border-collapse: separate; border-spacing: 10px 0; margin: 0 -10px; width: max(calc(100% + 20px), calc(var(--corner-col) + var(--cols, 1) * var(--model-col) + 20px)); table-layout: fixed; }
 .comparison-table th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .comparison-table thead th { padding: 0 4px 13px; color: #62566e; font-size: 13px; font-weight: 600; }
+.comparison-table thead th small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #8f84a0; }
 .comparison-table thead .matrix-corner { width: var(--corner-col); font-size: 11px; font-weight: 500; letter-spacing: .8px; color: #807488; }
 .comparison-table tbody th { padding: 15px 12px 24px 0; vertical-align: top; }
 .comparison-table tbody th strong { display: block; font-size: 14px; line-height: 1.45; }
 .comparison-table tbody th small { display: block; margin-top: 5px; color: #82718f; font-size: 12px; line-height: 1.5; }
 .comparison-table td { vertical-align: top; padding: 0 0 13px; }
-.answer-card { min-height: max(150px, calc((100cqh - 38px) / var(--rows, 1) - 13px)); border: 1px solid #eae5f0; background: #fcfbfd; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 17px 12px 10px; }
+.answer-card { min-height: max(150px, calc((100cqh - 58px) / var(--rows, 1) - 13px)); border: 1px solid #eae5f0; background: #fcfbfd; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 17px 12px 10px; }
 .answer-card p { color: #8a7c96; font-size: 12px; line-height: 1.7; margin-top: 5px; }
 .answer-card.has-result { align-items: stretch; justify-content: flex-start; text-align: left; }
 .answer-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }

@@ -107,6 +107,12 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   ollama pull qwen3.5:9b
   ```
 - Po stažení obnovte stránku a model vyberte přes **+** u modelů. Stahování modelů přímo v aplikaci není implementované.
+- V záhlaví matice se u modelu zobrazuje výrobce, datum vydání a velikost. Velikost poskytuje Ollama, výrobce a datum se doplňují ručně do **data/models.json** podle přesného názvu modelu:
+  ```json
+  {
+    "qwen3.5:9b": { "company": "Alibaba", "released": "2026-03-02" }
+  }
+  ```
 
 ## Podklady osobností
 
@@ -151,6 +157,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **src/api/** – backend FastAPI: **routers/** endpointy, **schemas/** datové třídy, **repositories/** práce se soubory person, **rag/** indexace podkladů
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností
+- **data/models.json** – výrobci a data vydání modelů
 - **data/documents/** – textové podklady osobností
 - **data/rag_index/** – vygenerovaný index podkladů, vzniká po indexaci
 - **requirements.txt** – Python závislosti

@@ -6,6 +6,8 @@ import ollama
 from fastapi import APIRouter, HTTPException
 from httpx import ConnectError
 
+from api.repositories.model_info_repository import find_model_info, load_model_info
+
 router = APIRouter(prefix="/api", tags=["models"])
 
 
@@ -19,11 +21,12 @@ def supports_chat(info: ollama.ShowResponse | BaseException) -> bool:
 
 @router.get("/models")
 async def get_models():
-    """Vrátí lokálně dostupné modely Ollamy, které lze použít pro generování odpovědí."""
+    """Vrátí lokálně dostupné modely Ollamy pro generování odpovědí a doplňující údaje o nich."""
     client = ollama.AsyncClient()
     try:
         response = await client.list()
-        names = [model.model for model in response.models if model.model]
+        sizes = {model.model: model.size for model in response.models if model.model}
+        names = list(sizes)
         infos = await asyncio.gather(*(client.show(name) for name in names), return_exceptions=True)
     except (ConnectionError, ConnectError):
         raise HTTPException(
@@ -32,4 +35,14 @@ async def get_models():
         )
     finally:
         await client.close()
-    return {"models": [name for name, info in zip(names, infos) if supports_chat(info)]}
+    models = [name for name, info in zip(names, infos) if supports_chat(info)]
+    known = load_model_info()
+    details = {}
+    for name in models:
+        info = find_model_info(known, name)
+        details[name] = {
+            "company": info.company if info else None,
+            "released": info.released.isoformat() if info and info.released else None,
+            "size": sizes[name],
+        }
+    return {"models": models, "details": details}
