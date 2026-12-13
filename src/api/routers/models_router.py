@@ -42,6 +42,7 @@ async def get_models():
         info = find_model_info(known, name)
         details[name] = {
             "company": info.company if info else None,
+            "country": info.country if info else None,
             "released": info.released.isoformat() if info and info.released else None,
             "size": sizes[name],
         }

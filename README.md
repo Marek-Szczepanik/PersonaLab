@@ -107,10 +107,10 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   ollama pull qwen3.5:9b
   ```
 - Po stažení obnovte stránku a model vyberte přes **+** u modelů. Stahování modelů přímo v aplikaci není implementované.
-- V záhlaví matice se u modelu zobrazuje výrobce, datum vydání a velikost. Velikost poskytuje Ollama, výrobce a datum se doplňují ručně do **data/models.json** podle přesného názvu modelu:
+- V záhlaví matice se u modelu zobrazuje vlajka země výrobce, výrobce, datum vydání a velikost. Velikost poskytuje Ollama, ostatní údaje se doplňují ručně do **data/models.json** podle přesného názvu modelu z `ollama list`. Země se zapisuje dvoupísmenným kódem ISO 3166-1:
   ```json
   {
-    "qwen3.5:9b": { "company": "Alibaba", "released": "2026-03-02" }
+    "qwen3.5:9b": { "company": "Alibaba", "country": "CN", "released": "2026-03-02" }
   }
   ```
 
@@ -157,7 +157,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **src/api/** – backend FastAPI: **routers/** endpointy, **schemas/** datové třídy, **repositories/** práce se soubory person, **rag/** indexace podkladů
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností
-- **data/models.json** – výrobci a data vydání modelů
+- **data/models.json** – výrobci, jejich země a data vydání modelů
 - **data/documents/** – textové podklady osobností
 - **data/rag_index/** – vygenerovaný index podkladů, vzniká po indexaci
 - **requirements.txt** – Python závislosti
@@ -168,6 +168,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Python 3.14
 - Node.js 24
 - React 19.3 + TypeScript 6.0 – webové rozhraní
+- flag-icons 7.8 – vlajky zemí výrobců modelů
 - Vite 8.3 – vývojový server a build frontendu
 - ESLint 10 – kontrola kódu frontendu
 - FastAPI 0.162 + Uvicorn 0.54 – backend a streamování odpovědí

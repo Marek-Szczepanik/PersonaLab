@@ -51,6 +51,7 @@
 .comparison-table th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .comparison-table thead th { padding: 0 4px 13px; color: #62566e; font-size: 13px; font-weight: 600; }
 .comparison-table thead th small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #8f84a0; }
+.model-flag { margin-right: 6px; border-radius: 2px; box-shadow: 0 0 0 1px #0000001a; vertical-align: -1px; }
 .comparison-table thead .matrix-corner { width: var(--corner-col); font-size: 11px; font-weight: 500; letter-spacing: .8px; color: #807488; }
 .comparison-table tbody th { padding: 15px 12px 24px 0; vertical-align: top; }
 .comparison-table tbody th strong { display: block; font-size: 14px; line-height: 1.45; }

@@ -16,6 +16,16 @@ function modelSummary(details?: ModelDetails): string {
   return parts.join(' · ')
 }
 
+/** České názvy zemí pro popisek vlajky. */
+const countryNames = new Intl.DisplayNames(['cs'], { type: 'region' })
+
+/** Vlajka země výrobce jako SVG z knihovny flag-icons; emoji vlajky Windows nezobrazuje. */
+function CountryFlag({ country }: { country: string | null }) {
+  if (!country || !/^[A-Z]{2}$/.test(country)) return null
+  const name = countryNames.of(country) ?? country
+  return <span className={`fi fi-${country.toLowerCase()} model-flag`} title={name} role="img" aria-label={name} />
+}
+
 /** Vykreslí libovolný počet řádků person a sloupců modelů. */
 export default function ComparisonMatrix({ personas, models, modelDetails, anonymous, results, onSkip }: ComparisonMatrixProps) {
   if (personas.length === 0 || models.length === 0) {
@@ -36,7 +46,9 @@ export default function ComparisonMatrix({ personas, models, modelDetails, anony
             {models.map(model => (
               <th scope="col" key={model}>
                 <span>{model}</span>
-                {modelSummary(modelDetails[model]) && <small>{modelSummary(modelDetails[model])}</small>}
+                {modelSummary(modelDetails[model]) && (
+                  <small><CountryFlag country={modelDetails[model]?.country ?? null} />{modelSummary(modelDetails[model])}</small>
+                )}
               </th>
             ))}
           </tr>
