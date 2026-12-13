@@ -146,7 +146,6 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **data/personas/** – JSON konfigurace osobností
 - **data/documents/** – textové podklady osobností
 - **data/rag_index/** – vygenerovaný index podkladů, vzniká po indexaci
-- **docs/** – dokumentace projektu
 - **requirements.txt** – Python závislosti
 - **pyproject.toml** – registrace složky src, aby šly příkazy spouštět z kořene projektu
 
