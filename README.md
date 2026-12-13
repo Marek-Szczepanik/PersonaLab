@@ -115,8 +115,10 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   data/documents/
   ├── kant/
   │   └── Kant_Kritika_praktickeho_rozumu.md
-  └── dalajlama/
-      └── The_purpose_of_life_is_to_be_happy.md
+  ├── dalajlama/
+  │   └── The_purpose_of_life_is_to_be_happy.md
+  └── babis/
+      └── 2022-09-01_36-schuze_cast-004.md
   ```
 - Soubory lze libovolně nahradit nebo doplnit dalšími bez úprav kódu.
 - Soubory **.md** se dělí podle nadpisů a každý úryvek začíná cestou nadpisů, ze které pochází.
