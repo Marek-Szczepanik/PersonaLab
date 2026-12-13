@@ -8,23 +8,11 @@ from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
-from api.rag.index import (
-    CHUNK_OVERLAP,
-    CHUNK_SIZE,
-    DOCUMENTS_DIR,
-    INDEX_PATH,
-    PROJECT_DIR,
-    create_embeddings,
-    embed_model_name,
-    persona_source_files,
-    read_source,
-    save_index,
-)
+from api.config import PROJECT_DIR, settings
+from api.rag.index import create_embeddings, persona_source_files, read_source, save_index
 from api.rag.rag_error import RagError
 from api.repositories.persona_repository import load_personas
 
-# Počet úryvků v jedné dávce embeddings.
-BATCH_SIZE = 32
 # Úrovně nadpisů, podle kterých se dělí Markdown.
 MARKDOWN_HEADERS = [("#" * level, f"h{level}") for level in range(1, 7)]
 
@@ -32,13 +20,13 @@ MARKDOWN_HEADERS = [("#" * level, f"h{level}") for level in range(1, 7)]
 def split_document(text: str, suffix: str) -> list[str]:
     """Markdown rozdělí podle nadpisů a ke každému úryvku přidá cestu nadpisů; text jen podle délky."""
     if suffix.lower() != ".md":
-        return RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).split_text(text)
+        return RecursiveCharacterTextSplitter(chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap).split_text(text)
     parts = []
     for section in MarkdownHeaderTextSplitter(MARKDOWN_HEADERS, strip_headers=True).split_text(text):
         heading = " > ".join(str(section.metadata[key]) for _, key in MARKDOWN_HEADERS if key in section.metadata)
         prefix = f"{heading}\n\n" if heading else ""
-        size = max(CHUNK_SIZE - len(prefix), CHUNK_SIZE // 2)
-        splitter = RecursiveCharacterTextSplitter(chunk_size=size, chunk_overlap=min(CHUNK_OVERLAP, size // 4))
+        size = max(settings.chunk_size - len(prefix), settings.chunk_size // 2)
+        splitter = RecursiveCharacterTextSplitter(chunk_size=size, chunk_overlap=min(settings.chunk_overlap, size // 4))
         parts.extend(prefix + part for part in splitter.split_text(section.page_content))
     return parts
 
@@ -50,8 +38,8 @@ def collect_chunks() -> tuple[list[str], dict[str, dict[str, dict]], list[Docume
     except OSError as error:
         raise RagError("Konfigurace person se nepodařilo načíst.") from error
 
-    if DOCUMENTS_DIR.is_dir():
-        for folder in sorted(DOCUMENTS_DIR.iterdir()):
+    if settings.documents_dir.is_dir():
+        for folder in sorted(settings.documents_dir.iterdir()):
             if folder.is_dir() and folder.name not in persona_ids:
                 print(f"Varování: složka data/documents/{folder.name} neodpovídá žádné personě, přeskakuji ji.")
 
@@ -80,13 +68,13 @@ def collect_chunks() -> tuple[list[str], dict[str, dict[str, dict]], list[Docume
 
 def main() -> int:
     """Vždy sestaví celý index znovu, takže změny i odstranění dokumentů se projeví bez duplicit."""
-    model = embed_model_name()
+    model = settings.embed_model
     try:
         persona_ids, sources, chunks = collect_chunks()
         print(f"Vytvářím embeddings modelem {model} pro {len(chunks)} úryvků…", flush=True)
         store = InMemoryVectorStore(embedding=create_embeddings(model))
-        for start in range(0, len(chunks), BATCH_SIZE):
-            batch = chunks[start:start + BATCH_SIZE]
+        for start in range(0, len(chunks), settings.embed_batch_size):
+            batch = chunks[start:start + settings.embed_batch_size]
             # Úložiště převezme ID z Document.id, takže úryvky mají stabilní identifikátory.
             store.add_documents(batch)
         save_index(model, sources, store)
@@ -103,10 +91,10 @@ def main() -> int:
             print(f"Chyba Ollamy: {error.error}", file=sys.stderr)
         return 1
     except OSError:
-        print(f"Chyba: Index se nepodařilo uložit do {INDEX_PATH.parent.relative_to(PROJECT_DIR).as_posix()}/. Zkontrolujte oprávnění složky.", file=sys.stderr)
+        print(f"Chyba: Index se nepodařilo uložit do {settings.index_path.parent.relative_to(PROJECT_DIR).as_posix()}/. Zkontrolujte oprávnění složky.", file=sys.stderr)
         return 1
 
-    print(f"Index uložen do {INDEX_PATH.relative_to(PROJECT_DIR).as_posix()}. Předchozí obsah indexu byl nahrazen.")
+    print(f"Index uložen do {settings.index_path.relative_to(PROJECT_DIR).as_posix()}. Předchozí obsah indexu byl nahrazen.")
     for persona_id in persona_ids:
         files = sources.get(persona_id, {})
         if files:

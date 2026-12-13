@@ -126,19 +126,23 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   python -m api.rag
   ```
 - Indexace rozdělí dokumenty na úryvky, vytvoří jejich embeddings v Ollamě a uloží je do **data/rag_index/index.json**. Index se pokaždé sestaví celý znovu, takže neobsahuje duplicity ani smazané dokumenty. Složka **data/rag_index/** se do Gitu neukládá a lze ji kdykoli smazat a indexací vytvořit znovu.
-- Výchozí embedding model je **bge-m3**. Jiný model nastavíte proměnnou prostředí před indexací:
-  ```bash
-  # Windows (PowerShell):
-  $env:PERSONALAB_EMBED_MODEL = "jiny-model"
-  # Linux/macOS:
-  export PERSONALAB_EMBED_MODEL=jiny-model
-
-  ollama pull jiny-model
-  python -m api.rag
-  ```
+- Výchozí embedding model je **bge-m3**. Jiný model nastavíte v souboru **.env** (viz **Nastavení**), stáhnete ho a spustíte indexaci znovu.
 - Název použitého modelu se ukládá do indexu, aby vyhledávání vždy používalo stejný model jako indexace.
 - Před každou odpovědí se v indexu vyhledají nejrelevantnější úryvky dané osobnosti a předají se modelu spolu s otázkou. Všechny modely v jednom řádku matice dostanou stejné podklady.
 - Osobnost bez dokumentů funguje jako dřív. Pokud dokumenty existují, ale index chybí nebo nejde použít, zobrazí se u odpovědi chyba s návodem. Pokud se dokumenty od poslední indexace změnily, zobrazí se upozornění.
+
+## Nastavení
+
+- Výchozí nastavení je v **src/api/config.py**. Každou hodnotu lze přepsat souborem **.env** v kořeni projektu, který se do Gitu neukládá:
+  ```bash
+  # .env
+  PERSONALAB_EMBED_MODEL=bge-m3
+  PERSONALAB_CHUNK_SIZE=800
+  PERSONALAB_CHUNK_OVERLAP=100
+  PERSONALAB_TOP_K=4
+  ```
+- Dostupné proměnné odpovídají polím třídy `Settings` s předponou `PERSONALAB_`, například `PERSONALAB_DOCUMENTS_DIR` pro složku s podklady. Relativní cesty se berou vůči kořeni projektu.
+- Po změně embedding modelu nebo dělení na úryvky spusťte indexaci znovu. Po úpravě **.env** restartujte backend.
 
 ## Struktura projektu
 
@@ -158,7 +162,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Vite 8.3 – vývojový server a build frontendu
 - ESLint 10 – kontrola kódu frontendu
 - FastAPI 0.162 + Uvicorn 0.54 – backend a streamování odpovědí
-- Pydantic 2.14 – validace požadavků a konfigurací osobností
+- Pydantic 2.14 + Pydantic Settings 2.16 – validace požadavků, konfigurací osobností a nastavení aplikace
 - Ollama 0.6 – lokální běh a volání jazykových modelů
 - LangChain Core 1.7 + LangChain Ollama 1.1 + LangChain Text Splitters 1.1 – dělení dokumentů, embeddings a vektorové úložiště
 - NumPy 2.5 – výpočet podobnosti embeddings

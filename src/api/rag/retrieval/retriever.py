@@ -7,15 +7,14 @@ import httpx
 import ollama
 from langchain_core.documents import Document
 
-from api.rag.index import INDEX_PATH, TOP_K, load_index, persona_source_files, read_source
+from api.config import settings
+from api.rag.index import load_index, persona_source_files, read_source
 from api.rag.rag_error import RagError
 from api.rag.rag_index import RagIndex
 from api.rag.retrieval.retrieval_result import RetrievalResult
 
 # Návod k nové indexaci.
 REINDEX_HINT = "Spusťte indexaci příkazem python -m api.rag."
-# Počet zapamatovaných výsledků vyhledávání.
-CACHE_SIZE = 64
 
 # Načtený index.
 _index: tuple[int, RagIndex] | None = None
@@ -27,7 +26,7 @@ async def current_index() -> tuple[int, RagIndex] | None:
     """Vrátí index z paměti; z disku ho načte jen poprvé nebo po nové indexaci."""
     global _index
     try:
-        version = INDEX_PATH.stat().st_mtime_ns
+        version = settings.index_path.stat().st_mtime_ns
     except FileNotFoundError:
         return None
     if _index is None or _index[0] != version:
@@ -63,7 +62,7 @@ async def search(index: RagIndex, persona_id: str, question: str) -> list[Docume
                            f"Stáhněte ho příkazem ollama pull {index.embedding_model}.") from error
         raise RagError(f"Embedding model {index.embedding_model} selhal: {error.error}") from error
     chunks = index.store.similarity_search_by_vector(
-        vector, k=TOP_K, filter=lambda document: document.metadata.get("persona_id") == persona_id,
+        vector, k=settings.top_k, filter=lambda document: document.metadata.get("persona_id") == persona_id,
     )
     # Pojistka proti chybě ve filtru: cizí podklady se modelu nikdy nepředají.
     if any(chunk.metadata.get("persona_id") != persona_id for chunk in chunks):
@@ -91,7 +90,7 @@ async def retrieve(persona_id: str, question: str) -> RetrievalResult:
     if chunks is None:
         chunks = await search(index, persona_id, question)
         _results[key] = chunks
-        while len(_results) > CACHE_SIZE:
+        while len(_results) > settings.search_cache_size:
             _results.popitem(last=False)
     else:
         _results.move_to_end(key)

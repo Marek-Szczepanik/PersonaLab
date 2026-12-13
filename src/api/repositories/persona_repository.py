@@ -4,15 +4,13 @@ import json
 import logging
 import re
 import unicodedata
-from pathlib import Path
 
 from pydantic import ValidationError
 
+from api.config import settings
 from api.schemas.persona import Persona
 from api.schemas.persona_create import PersonaCreate
 
-# Složka s konfiguracemi person.
-PERSONAS_DIR = Path(__file__).resolve().parents[3] / "data" / "personas"
 logger = logging.getLogger(__name__)
 
 
@@ -28,7 +26,7 @@ def persona_id(name: str) -> str:
 def load_personas() -> list[Persona]:
     """Načte validní konfigurace; vadné soubory přeskočí. Nečitelná složka vyhodí OSError."""
     personas = []
-    for path in sorted(PERSONAS_DIR.glob("*.json")):
+    for path in sorted(settings.personas_dir.glob("*.json")):
         if path.is_symlink():
             continue
         try:
@@ -50,8 +48,8 @@ def save_persona(data: PersonaCreate) -> Persona:
         persona = Persona(id=persona_id(data.name), **data.model_dump())
     except ValidationError as error:
         raise ValueError("Z názvu nelze vytvořit bezpečné ID. Zvolte jiný název.") from error
-    PERSONAS_DIR.mkdir(parents=True, exist_ok=True)
-    with (PERSONAS_DIR / f"{persona.id}.json").open("x", encoding="utf-8") as output:
+    settings.personas_dir.mkdir(parents=True, exist_ok=True)
+    with (settings.personas_dir / f"{persona.id}.json").open("x", encoding="utf-8") as output:
         json.dump(persona.model_dump(), output, ensure_ascii=False, indent=2)
         output.write("\n")
     return persona
