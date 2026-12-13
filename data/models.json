@@ -3,6 +3,7 @@
   "gemma3:4b": { "company": "Google", "released": "2025-03-12" },
   "gpt-oss:20b": { "company": "OpenAI", "released": "2025-08-05" },
   "granite4.2:8b": { "company": "IBM", "released": "2026-08-25" },
+  "hf.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF:Q4_K_M": { "company": "SpeakLeash" },
   "llama3.1:8b": { "company": "Meta", "released": "2024-07-23" },
   "ministral-3:8b": { "company": "Mistral AI", "released": "2025-12-02" },
   "phi4:14b": { "company": "Microsoft", "released": "2024-12-12" },
