@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # Počet úryvků předaných modelu.
     top_k: int = Field(default=4, ge=1)
 
+    # Maximální počet vět odpovědi; jde o pokyn v promptu, ne o tvrdý limit.
+    max_answer_sentences: int = Field(default=5, ge=1)
+
     # Počet úryvků v jedné dávce embeddings.
     embed_batch_size: int = Field(default=32, ge=1)
     # Počet zapamatovaných výsledků vyhledávání.

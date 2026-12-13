@@ -1,5 +1,6 @@
 """Sestavení zpráv pro model s podklady oddělenými od instrukcí aplikace."""
 
+from api.config import settings
 from api.rag.retrieval.retrieval_result import RetrievalResult
 
 # Pokyny pro práci s podklady.
@@ -21,11 +22,16 @@ def format_sources(result: RetrievalResult) -> str:
     return "\n\n".join(parts)
 
 
+def length_rule() -> str:
+    """Pokyn omezující délku odpovědi, aby byly odpovědi modelů srovnatelné."""
+    return f"Odpověz stručně, nejvýše {settings.max_answer_sentences} větami."
+
+
 def build_messages(system_prompt: str, question: str, result: RetrievalResult) -> list[dict[str, str]]:
-    """Bez podkladů zachová původní podobu zpráv; s podklady přidá pravidla a oddělený blok."""
+    """Ke každé personě přidá omezení délky; s podklady navíc pravidla a oddělený blok podkladů."""
     if not result.chunks:
-        return [{"role": "system", "content": system_prompt}, {"role": "user", "content": question}]
+        return [{"role": "system", "content": f"{system_prompt}\n\n{length_rule()}"}, {"role": "user", "content": question}]
     return [
-        {"role": "system", "content": f"{system_prompt}\n\n{RAG_RULES}"},
+        {"role": "system", "content": f"{system_prompt}\n\n{RAG_RULES}\n\n{length_rule()}"},
         {"role": "user", "content": f"<podklady>\n{format_sources(result)}\n</podklady>\n\nOtázka: {question}"},
     ]

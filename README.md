@@ -148,8 +148,10 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   PERSONALAB_CHUNK_SIZE=800
   PERSONALAB_CHUNK_OVERLAP=100
   PERSONALAB_TOP_K=4
+  PERSONALAB_MAX_ANSWER_SENTENCES=5
   ```
 - Dostupné proměnné odpovídají polím třídy `Settings` s předponou `PERSONALAB_`, například `PERSONALAB_DOCUMENTS_DIR` pro složku s podklady. Relativní cesty se berou vůči kořeni projektu.
+- `PERSONALAB_MAX_ANSWER_SENTENCES` určuje, kolika větami nejvýše má model odpovídat. Jde o pokyn v promptu, menší modely ho mohou mírně překročit.
 - Po změně embedding modelu nebo dělení na úryvky spusťte indexaci znovu. Po úpravě **.env** restartujte backend.
 
 ## Struktura projektu
