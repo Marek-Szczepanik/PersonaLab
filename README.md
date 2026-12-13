@@ -38,11 +38,10 @@ cd src/client
 npm ci
 cd ../..
 
-# stažení alespoň jednoho modelu do Ollamy
-ollama pull qwen3.5:9b
+# stažení doporučených modelů včetně embedding modelu (Ollama musí běžet)
+python -m api.pull_models
 
-# stažení embedding modelu a vytvoření indexu podkladů
-ollama pull bge-m3
+# vytvoření indexu podkladů
 python -m api.rag
 ```
 
@@ -101,10 +100,15 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 
 ## Přidání modelu
 
-- Modely se stahují přes Ollamu, další názvy najdete v [knihovně modelů Ollamy](https://ollama.com/library):
+- Doporučené modely jsou v **data/recommended_models.txt**. Všichni v týmu tak porovnávají stejné modely a k jejich názvům sedí údaje v **data/models.json**. Chybějící modely stáhnete jedním příkazem, už stažené se přeskočí:
   ```bash
-  ollama pull ministral-3:8b
-  ollama pull qwen3.5:9b
+  # spouštějte z kořene projektu s aktivovaným virtuálním prostředím, Ollama musí běžet
+  python -m api.pull_models
+  ```
+- Všechny doporučené modely mají dohromady kolem 35 GB. Na počítači bez výkonné GPU poběží rozumně rychle jen nejmenší `gemma3:4b`, ostatní modely můžete ze souboru vynechat.
+- Další modely se stahují přes Ollamu, názvy najdete v [knihovně modelů Ollamy](https://ollama.com/library) nebo na Hugging Face ve tvaru `hf.co/autor/repozitar:kvantizace`:
+  ```bash
+  ollama pull llama3.1:8b
   ```
 - Po stažení obnovte stránku a model vyberte přes **+** u modelů. Stahování modelů přímo v aplikaci není implementované.
 - V záhlaví matice se u modelu zobrazuje vlajka země výrobce, výrobce, datum vydání a velikost. Velikost poskytuje Ollama, ostatní údaje se doplňují ručně do **data/models.json**. Země se zapisuje dvoupísmenným kódem ISO 3166-1.
@@ -162,6 +166,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností
 - **data/models.json** – výrobci, jejich země a data vydání modelů
+- **data/recommended_models.txt** – doporučené modely pro tým
 - **data/documents/** – textové podklady osobností
 - **data/rag_index/** – vygenerovaný index podkladů, vzniká po indexaci
 - **requirements.txt** – Python závislosti

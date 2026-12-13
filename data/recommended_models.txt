@@ -1,0 +1,8 @@
+# Doporučené modely pro porovnání; stahuje je příkaz python -m api.pull_models.
+# Jeden přesný název na řádek, text za # je komentář. Embedding model se stahuje automaticky.
+gemma3:4b                                               # Google, 3,4 GB, poběží i bez výkonné GPU
+aya-expanse:8b                                          # Cohere, 5,1 GB
+granite4.2:8b                                           # IBM, 5,3 GB
+ministral-3:8b                                          # Mistral AI, 6,0 GB
+qwen3.5:9b                                              # Alibaba, 6,6 GB
+hf.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF:Q4_K_M   # SpeakLeash, 6,7 GB
