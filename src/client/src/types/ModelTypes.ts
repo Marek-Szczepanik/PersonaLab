@@ -9,6 +9,11 @@ export interface ModelDetails {
   size: number | null
 }
 
+/** Kód země výrobce podle ISO 3166-1. */
+export interface CountryFlagProps {
+  country: string | null
+}
+
 /** Odpověď endpointu modelů. */
 export interface ModelsResponse {
   models: Model[]

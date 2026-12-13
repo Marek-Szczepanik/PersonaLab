@@ -81,7 +81,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Pomocí **+** vyberte osobnosti a modely, štítky odeberete tlačítkem **×**. Po načtení jsou vybrané všechny modely, seřazené podle velikosti od nejmenšího. Napište otázku, nebo ji vyberte v nabídce **Ukázková otázka**, a klikněte na **Odeslat**. Ukázkové otázky jsou v **src/client/src/constants/sampleQuestions.ts**.
 - Každá buňka matice zobrazuje stav **Čeká**, **Přemýšlí**, **Hotovo**, **Chyba**, **Přeskočeno** nebo **Zastaveno**. Text odpovědi se vypisuje průběžně.
 - **Přeskočit** přeruší aktuální buňku a pokračuje další, **Zastavit** ukončí celé porovnání. Už získaný text zůstane zobrazený.
-- U každé odpovědi je uvedeno, z jakých souborů model dostal podklady, případně **Bez podkladů**.
+- U každé odpovědi je uveden počet podkladů a kliknutím se zobrazí názvy souborů, ze kterých model vycházel. Odpovědi bez podkladů jsou označené **Bez podkladů**.
 - **Anonymní režim** skryje jména a popisy osobností v matici a u podkladů ukáže jen počet souborů.
 - Aplikaci ukončíte pomocí `Ctrl+C` v terminálech backendu a frontendu.
 

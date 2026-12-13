@@ -1,4 +1,5 @@
-import type { AnswerCardProps, ComparisonStatus, RetrievalContext } from '../types/ComparisonTypes'
+import SourcesInfo from './SourcesInfo'
+import type { AnswerCardProps, ComparisonStatus } from '../types/ComparisonTypes'
 
 /** České popisky průběžného stavu jedné buňky. */
 const statusLabels: Record<ComparisonStatus, string> = {
@@ -10,15 +11,6 @@ const statusLabels: Record<ComparisonStatus, string> = {
   cancelled: 'Zastaveno',
 }
 
-/** Popíše podklady; v anonymním režimu jen počet, protože názvy souborů mohou prozradit personu. */
-function sourcesLabel(context: RetrievalContext, anonymous: boolean): string {
-  if (context.mode === 'none') return 'Bez podkladů'
-  if (!anonymous) return `Podklady: ${context.sources.join(', ')}`
-  const count = context.sources.length
-  const noun = count === 1 ? 'soubor' : count >= 2 && count <= 4 ? 'soubory' : 'souborů'
-  return `Podklady: ${count} ${noun}`
-}
-
 /** Zobrazuje stav konkrétní kombinace, použité podklady a odpověď nebo chybu. */
 export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProps) {
   return (
@@ -28,7 +20,7 @@ export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProp
           <div className="answer-header">
             <div className="answer-meta">
               <span className={`answer-status status-${result.status}`} role="status">{statusLabels[result.status]}</span>
-              {result.context && <span className="answer-sources">{sourcesLabel(result.context, anonymous)}</span>}
+              {result.context && <SourcesInfo context={result.context} anonymous={anonymous} />}
             </div>
             {result.status === 'generating' && <button type="button" className="text-button" onClick={onSkip}>Přeskočit</button>}
           </div>

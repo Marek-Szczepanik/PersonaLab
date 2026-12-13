@@ -49,6 +49,12 @@ export interface ComparisonMatrixProps {
   onSkip: (personaId: string, model: Model) => void
 }
 
+/** Podklady jedné odpovědi a režim jejich zobrazení. */
+export interface SourcesInfoProps {
+  context: RetrievalContext
+  anonymous: boolean
+}
+
 /** Stav jediné karty; před odesláním otázky není výsledek přítomen. */
 export interface AnswerCardProps {
   result?: ComparisonEvent

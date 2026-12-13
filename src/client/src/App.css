@@ -1,10 +1,10 @@
 /* Aplikace vyplní celé okno; posouvá se jen matice uvnitř. */
 .app-shell { height: 100svh; display: flex; flex-direction: column; padding: 0 32px 24px; }
-.site-header { flex-shrink: 0; min-height: 96px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 20px; }
+.site-header { flex-shrink: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 20px; }
 .api-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .api-status > span { width: 6px; height: 6px; border-radius: 50%; background: #b4a3bf; }
 .api-status.connected > span { background: #70aa8a; box-shadow: 0 0 0 4px #edf5ef; }
-.workspace { display: flex; flex: 1; min-height: 0; margin-top: 24px; }
+.workspace { display: flex; flex: 1; min-height: 0; margin-top: 16px; }
 .comparison-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 5px 24px #39225504; }
 .comparison-panel > * { flex-shrink: 0; }
 .selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px 28px; margin: 0; min-width: 0; border: 0; border-bottom: 1px solid var(--border); }
@@ -51,7 +51,7 @@
 /* Sloupec person má pevnou šířku, modely si rovnoměrně dělí zbytek a mají minimální šířku (--cols = počet modelů). */
 .comparison-table { --corner-col: 200px; --model-col: 300px; border-collapse: separate; border-spacing: 10px 0; margin: 0 -10px; width: max(calc(100% + 20px), calc(var(--corner-col) + var(--cols, 1) * var(--model-col) + 20px)); table-layout: fixed; }
 .comparison-table th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
-.comparison-table thead th { padding: 0 4px 13px; color: #62566e; font-size: 13px; font-weight: 600; }
+.comparison-table thead th { padding: 0 4px 13px; vertical-align: bottom; color: #62566e; font-size: 13px; font-weight: 600; }
 .comparison-table thead th small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #8f84a0; }
 .model-flag { margin-right: 6px; border-radius: 2px; box-shadow: 0 0 0 1px #0000001a; vertical-align: -1px; }
 .comparison-table thead .matrix-corner { width: var(--corner-col); font-size: 11px; font-weight: 500; letter-spacing: .8px; color: #807488; }
@@ -72,14 +72,16 @@
 .answer-card .answer-text { margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: #3f3650; font-size: 14px; max-height: 420px; overflow-y: auto; }
 .answer-card .answer-error { margin-top: 10px; color: #a34757; font-size: 13px; overflow-wrap: anywhere; }
 .answer-sources { color: #9a8fa6; font-size: 12px; overflow-wrap: anywhere; min-width: 0; }
+.answer-sources summary { cursor: pointer; }
+.answer-sources summary:hover { color: var(--accent); }
+.answer-sources[open] { flex-basis: 100%; }
+.answer-sources ul { margin: 4px 0 0; padding-left: 16px; }
 .answer-card .answer-warning { color: #9a6a1c; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
 .comparison-panel > .matrix-empty { flex: 1 1 0; }
 .matrix-empty { min-height: 180px; margin: 0 28px 16px; border: 1px dashed #e1d8eb; background: #fcfaff; border-radius: 11px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
 .matrix-empty p { color: #867392; font-size: 14px; line-height: 1.8; margin-top: 9px; }
-.question-form { padding: 23px 28px 21px; border-top: 1px solid var(--border); margin-top: 6px; }
-.question-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
-.question-form label { font-size: 14px; font-weight: 700; display: block; }
-.sample-select { max-width: 100%; padding: 6px 10px; font-size: 13px; color: #6f6280; background: #fff; border: 1px solid #e4dceb; border-radius: 7px; cursor: pointer; }
+.question-form { padding: 14px 28px; border-top: 1px solid var(--border); margin-top: 6px; }
+.sample-select { flex-shrink: 0; width: 220px; max-width: 100%; padding: 6px 10px; font-size: 13px; color: #6f6280; background: #fff; border: 1px solid #e4dceb; border-radius: 7px; cursor: pointer; }
 .sample-select:hover:not(:disabled) { border-color: #cdbfe0; }
 .question-input-row { display: flex; padding: 6px; gap: 10px; border: 1px solid #e5dfed; border-radius: 10px; align-items: center; }
 .question-input-row textarea { border: 0; resize: vertical; padding: 8px 10px; font-size: 15px; line-height: 1.5; min-height: 56px; background: transparent; }
@@ -101,14 +103,14 @@
 .secondary-button:hover { background: #f8f4fc; }
 .dialog-error { font-size: 13px; padding: 10px; background: #fff3f4; color: #a34757; border-radius: 7px; margin-top: 14px; }
 
-.brand { font-size: 24px; font-weight: 650; letter-spacing: -.6px; }
+.brand { font-size: 22px; font-weight: 650; letter-spacing: -.6px; }
 @media (max-width: 600px) {
   /* Na mobilu se stránka posouvá celá a karty rostou s textem. */
   .app-shell { height: auto; min-height: 100svh; padding: 0 16px 20px; }
   .matrix-scroll { flex: none; container-type: normal; }
   .answer-card { min-height: 150px; }
-  .site-header { min-height: 72px; }
-  .brand { font-size: 22px; }
+  .site-header { min-height: 52px; }
+  .brand { font-size: 20px; }
   .api-status { font-size: 12px; }
   .workspace { margin-top: 16px; }
   .selectors { grid-template-columns: 1fr; gap: 18px; padding: 20px 16px; }
@@ -116,7 +118,8 @@
   .matrix-scroll { margin-left: 6px; margin-right: 6px; }
   .matrix-empty { margin-left: 16px; margin-right: 16px; }
   .comparison-table { --corner-col: 120px; --model-col: 230px; }
-  .question-form { padding: 18px 16px; }
+  .question-form { padding: 12px 16px; }
+  .sample-select { flex: 1; width: auto; }
   .question-input-row { flex-wrap: wrap; justify-content: flex-end; }
   .question-input-row textarea { flex-basis: 100%; }
   .question-input-row .primary-button { margin: 0 3px 3px; }

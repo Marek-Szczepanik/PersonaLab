@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react'
 import AnswerCard from './AnswerCard'
+import CountryFlag from './CountryFlag'
 import type { ComparisonMatrixProps } from '../types/ComparisonTypes'
 import type { ModelDetails } from '../types/ModelTypes'
+import { displayModelName } from '../utils/modelName'
 
 /** Shrne výrobce, datum vydání a velikost modelu do jednoho řádku; neznámé údaje vynechá. */
 function modelSummary(details?: ModelDetails): string {
@@ -14,16 +16,6 @@ function modelSummary(details?: ModelDetails): string {
   }
   if (details.size) parts.push(`${(details.size / 1e9).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} GB`)
   return parts.join(' · ')
-}
-
-/** České názvy zemí pro popisek vlajky. */
-const countryNames = new Intl.DisplayNames(['cs'], { type: 'region' })
-
-/** Vlajka země výrobce jako SVG z knihovny flag-icons; emoji vlajky Windows nezobrazuje. */
-function CountryFlag({ country }: { country: string | null }) {
-  if (!country || !/^[A-Z]{2}$/.test(country)) return null
-  const name = countryNames.of(country) ?? country
-  return <span className={`fi fi-${country.toLowerCase()} model-flag`} title={name} role="img" aria-label={name} />
 }
 
 /** Vykreslí libovolný počet řádků person a sloupců modelů. */
@@ -45,7 +37,7 @@ export default function ComparisonMatrix({ personas, models, modelDetails, anony
             <th scope="col" className="matrix-corner">PERSONA / MODEL</th>
             {models.map(model => (
               <th scope="col" key={model}>
-                <span>{model}</span>
+                <span title={model}>{displayModelName(model)}</span>
                 {modelSummary(modelDetails[model]) && (
                   <small><CountryFlag country={modelDetails[model]?.country ?? null} />{modelSummary(modelDetails[model])}</small>
                 )}

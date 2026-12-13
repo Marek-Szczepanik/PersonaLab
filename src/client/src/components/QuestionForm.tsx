@@ -5,8 +5,17 @@ import type { QuestionFormProps } from '../types/FormTypes'
 export default function QuestionForm({ question, onChange, onSubmit, onStop, busy, canSubmit }: QuestionFormProps) {
   return (
     <form className="question-form" onSubmit={event => { event.preventDefault(); if (canSubmit) onSubmit() }}>
-      <div className="question-heading">
-        <label htmlFor="question">Otázka</label>
+      <label htmlFor="question" className="sr-only">Otázka</label>
+      <div className="question-input-row">
+        <textarea
+          id="question"
+          placeholder="Napište otázku…"
+          rows={2}
+          maxLength={20000}
+          disabled={busy}
+          value={question}
+          onChange={event => onChange(event.target.value)}
+        />
         <select
           className="sample-select"
           aria-label="Vložit ukázkovou otázku"
@@ -21,17 +30,6 @@ export default function QuestionForm({ question, onChange, onSubmit, onStop, bus
             </optgroup>
           ))}
         </select>
-      </div>
-      <div className="question-input-row">
-        <textarea
-          id="question"
-          placeholder="Napište otázku…"
-          rows={2}
-          maxLength={20000}
-          disabled={busy}
-          value={question}
-          onChange={event => onChange(event.target.value)}
-        />
         {busy
           ? <button key="stop" type="button" className="secondary-button" onClick={event => { event.preventDefault(); onStop() }}>Zastavit</button>
           : <button key="submit" type="submit" className="primary-button" disabled={!canSubmit}>Odeslat</button>}
