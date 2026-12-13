@@ -107,9 +107,11 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   ollama pull qwen3.5:9b
   ```
 - Po stažení obnovte stránku a model vyberte přes **+** u modelů. Stahování modelů přímo v aplikaci není implementované.
-- V záhlaví matice se u modelu zobrazuje vlajka země výrobce, výrobce, datum vydání a velikost. Velikost poskytuje Ollama, ostatní údaje se doplňují ručně do **data/models.json** podle přesného názvu modelu z `ollama list`. Země se zapisuje dvoupísmenným kódem ISO 3166-1:
+- V záhlaví matice se u modelu zobrazuje vlajka země výrobce, výrobce, datum vydání a velikost. Velikost poskytuje Ollama, ostatní údaje se doplňují ručně do **data/models.json**. Země se zapisuje dvoupísmenným kódem ISO 3166-1.
+- Klíčem je přesný název z `ollama list`, nebo jen rodina modelu bez části za dvojtečkou. Záznam pro rodinu platí pro všechny její velikosti a kvantizace, přesný název má přednost. Datum vydání u rodiny uvádějte jen tehdy, když platí pro všechny varianty:
   ```json
   {
+    "qwen3.5": { "company": "Alibaba", "country": "CN" },
     "qwen3.5:9b": { "company": "Alibaba", "country": "CN", "released": "2026-03-02" }
   }
   ```

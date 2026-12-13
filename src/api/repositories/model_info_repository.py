@@ -23,5 +23,6 @@ def load_model_info() -> dict[str, ModelInfo]:
 
 
 def find_model_info(info: dict[str, ModelInfo], name: str) -> ModelInfo | None:
-    """Najde údaje podle přesného názvu, případně bez tagu :latest."""
-    return info.get(name) or info.get(name.removesuffix(":latest"))
+    """Najde údaje podle přesného názvu, jinak podle rodiny modelu (název bez tagu za dvojtečkou)."""
+    family = name.rsplit(":", 1)[0]
+    return info.get(name) or info.get(family)
