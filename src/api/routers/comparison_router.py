@@ -17,6 +17,7 @@ from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessageChunk
 from langchain_ollama import ChatOllama
 
+from api.analysis.analyzer import analyze_answer
 from api.config import settings
 from api.generation.generation_stats import GenerationStats
 from api.rag.rag_error import RagError
@@ -26,6 +27,7 @@ from api.rag.retrieval.retriever import retrieve
 from api.repositories.persona_repository import load_personas
 from api.repositories.result_repository import append_result
 from api.schemas.comparison_request import ComparisonRequest
+from api.schemas.answer_analysis import AnswerAnalysis
 from api.schemas.comparison_result import ComparisonResult, ResultChunk, ResultSettings
 from api.schemas.persona import Persona
 
@@ -63,7 +65,7 @@ async def await_connected(operation: Awaitable[OperationResult], disconnected: a
 
 def save_result(
     data: ComparisonRequest, persona: Persona, model: str, answer: str, error: str | None, finished: bool,
-    retrieval: RetrievalResult | None, stats: GenerationStats | None,
+    retrieval: RetrievalResult | None, stats: GenerationStats | None, analysis: AnswerAnalysis | None,
 ) -> None:
     """Uloží výsledek buňky, chyba zápisu ale porovnání nepřeruší."""
     if data.run_id is None:
@@ -88,6 +90,7 @@ def save_result(
                 top_k=settings.top_k,
                 max_answer_sentences=settings.max_answer_sentences,
             ),
+            analysis=analysis,
         ))
     except OSError:
         logger.exception("Výsledek porovnání %s se nepodařilo uložit.", data.run_id)
@@ -120,6 +123,7 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                 finished = False
                 retrieval: RetrievalResult | None = None
                 stats: GenerationStats | None = None
+                analysis: AnswerAnalysis | None = None
                 metadata: Mapping[str, object] = {}
                 first_token = None
                 try:
@@ -162,6 +166,11 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                         error = "Model vygeneroval pouze interní přemýšlení bez výsledné odpovědi."
                     elif not text.strip():
                         error = "Model vrátil prázdnou odpověď."
+                    else:
+                        # Analýza proběhne před stavem Hotovo, aby se uložila spolu s odpovědí.
+                        analysis = await await_connected(analyze_answer(personas[persona_id], text, retrieval), disconnected)
+                        if analysis is None:
+                            return
                     finished = True
                 except RagError as exception:
                     error = f"Podklady nelze připravit: {exception}"
@@ -180,12 +189,12 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                             await stream.aclose()
                     stream = None
                     # Ukládá se i přerušená buňka, proto zápis probíhá ve finally.
-                    save_result(data, personas[persona_id], model, text, error, finished, retrieval, stats)
+                    save_result(data, personas[persona_id], model, text, error, finished, retrieval, stats, analysis)
                 details = {"stats": stats.to_dict()} if stats else {}
                 if error:
                     yield encode_event(persona_id, model, "error", error=error, **details)
                 else:
-                    yield encode_event(persona_id, model, "done", text=text, **details)
+                    yield encode_event(persona_id, model, "done", text=text, analysis=analysis and analysis.model_dump(), **details)
     finally:
         # Uzavření spojení musí doběhnout i při zrušení celé streamovací odpovědi.
         with CancelScope(shield=True):

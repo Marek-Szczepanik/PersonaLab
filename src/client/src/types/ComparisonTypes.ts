@@ -30,6 +30,19 @@ export interface GenerationStats {
   tokens_per_second: number | null
 }
 
+/** Automatická analýza hotové odpovědi, podobnosti jsou v rozsahu 0 až 1. */
+export interface AnswerAnalysis {
+  sentences: number
+  sentence_limit: number
+  over_limit: boolean
+  foreign_script: boolean
+  markdown: boolean
+  mentions_sources: boolean
+  third_person: boolean
+  groundedness: number | null
+  persona_match: number | null
+}
+
 /** Stavová událost nebo výsledek jedné buňky z backendu. */
 export interface ComparisonEvent {
   persona_id: string
@@ -39,6 +52,7 @@ export interface ComparisonEvent {
   error?: string
   context?: RetrievalContext
   stats?: GenerationStats
+  analysis?: AnswerAnalysis | null
 }
 
 /** Výsledky indexované podle ID persony a názvu modelu. */
@@ -69,6 +83,11 @@ export interface SourcesInfoProps {
 /** ID porovnání, jehož výsledky se stahují. */
 export interface ResultsDownloadProps {
   runId: string
+}
+
+/** Analýza jedné odpovědi. */
+export interface AnswerAnalysisInfoProps {
+  analysis: AnswerAnalysis
 }
 
 /** Měření jedné odpovědi. */

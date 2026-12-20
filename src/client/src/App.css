@@ -43,6 +43,7 @@
 .results-download .field-error { margin: 0; }
 .toolbar-button { border: 0; padding: 0; background: transparent; color: #81758e; font-size: 13px; flex-shrink: 0; }
 .toolbar-button:hover { color: var(--accent); }
+.toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 6px 20px; min-width: 0; }
 /* Matice zabere zbylé místo a karty ho vyplní podle počtu řádků. */
 .matrix-scroll { flex: 1 1 0; min-height: 0; overflow: auto; container-type: size; margin: 0 18px; padding: 0 10px 10px; scrollbar-width: thin; scrollbar-color: #d8cce9 #faf8fe; }
 /* Sloupec person má pevnou šířku, modely si rovnoměrně dělí zbytek a mají minimální šířku (--cols = počet modelů). */
@@ -80,6 +81,8 @@
 .answer-sources[open] { flex-basis: 100%; }
 .answer-sources ul { margin: 4px 0 0; padding-left: 16px; }
 .answer-stats { color: #9a8fa6; font-size: 12px; font-variant-numeric: tabular-nums; cursor: default; }
+.answer-analysis { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 10px; color: #9a8fa6; font-size: 12px; }
+.answer-issue { color: #9a6a1c; }
 .answer-card .answer-warning { color: #9a6a1c; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
 .comparison-panel > .matrix-empty { flex: 1 1 0; }
 .matrix-empty { min-height: 180px; margin: 0 28px 16px; border: 1px dashed #e1d8eb; background: #fcfaff; border-radius: 11px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
@@ -106,6 +109,18 @@
 .secondary-button { padding: 9px 15px; background: white; border: 1px solid #e4dceb; border-radius: 7px; font-size: 13px; color: #86718f; }
 .secondary-button:hover { background: #f8f4fc; }
 .dialog-error { font-size: 13px; padding: 10px; background: #fff3f4; color: #a34757; border-radius: 7px; margin-top: 14px; }
+.summary-dialog { width: 1100px; }
+.summary-scope { display: inline-flex; gap: 3px; margin-top: 16px; padding: 3px; border-radius: 9px; background: #f4f1f8; }
+.summary-scope button { border: 0; border-radius: 7px; padding: 5px 12px; background: transparent; color: #81758e; font-size: 13px; }
+.summary-scope button[aria-pressed='true'] { background: #fff; color: var(--accent); box-shadow: 0 1px 3px #2a173a14; }
+.summary-message { margin-top: 16px; color: var(--muted); font-size: 13px; }
+.summary-table-wrap { overflow-x: auto; margin-top: 18px; }
+.summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.summary-table caption { text-align: left; font-weight: 600; margin-bottom: 6px; }
+.summary-table th, .summary-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.summary-table th:first-child { text-align: left; font-weight: 500; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.summary-table thead th { color: #807488; font-size: 11px; font-weight: 500; }
+.summary-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 
 .brand { font-size: 22px; font-weight: 650; letter-spacing: -.6px; }
 @media (max-width: 600px) {

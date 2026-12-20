@@ -6,6 +6,7 @@ import PersonaSelector from './components/PersonaSelector'
 import QuestionForm from './components/QuestionForm'
 import ResultsDownload from './components/ResultsDownload'
 import SelectorsToggle from './components/SelectorsToggle'
+import SummaryDialog from './components/SummaryDialog'
 import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
 import type { Model, ModelDetails } from './types/ModelTypes'
@@ -28,6 +29,7 @@ export default function App() {
   const [selectorsOpen, setSelectorsOpen] = useState(true)
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
+  const [summaryOpen, setSummaryOpen] = useState(false)
   const [results, setResults] = useState<ComparisonResults>({})
   const [runId, setRunId] = useState<string | null>(null)
   const [comparing, setComparing] = useState(false)
@@ -222,7 +224,10 @@ export default function App() {
               modelCount={selectedModels.length}
               onToggle={() => setSelectorsOpen(open => !open)}
             />
-            {runId && Object.keys(results).length > 0 && <ResultsDownload runId={runId} />}
+            <div className="toolbar-actions">
+              {runId && Object.keys(results).length > 0 && <ResultsDownload runId={runId} />}
+              <button type="button" className="toolbar-button" onClick={() => setSummaryOpen(true)}>Souhrn</button>
+            </div>
           </div>
           <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} results={results} onSkip={handleSkip} />
           <QuestionForm
@@ -236,6 +241,7 @@ export default function App() {
         </section>
       </main>
       {createOpen && <CreatePersonaDialog onClose={() => setCreateOpen(false)} onCreated={handleCreated} />}
+      {summaryOpen && <SummaryDialog runId={runId} onClose={() => setSummaryOpen(false)} />}
     </div>
   )
 }

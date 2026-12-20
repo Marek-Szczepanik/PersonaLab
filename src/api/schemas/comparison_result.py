@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from api.generation.generation_stats import GenerationStats
+from api.schemas.answer_analysis import AnswerAnalysis
 
 
 class ResultChunk(BaseModel):
@@ -40,3 +41,5 @@ class ComparisonResult(BaseModel):
     chunks: list[ResultChunk]
     stats: GenerationStats | None
     settings: ResultSettings
+    # Starší výsledky analýzu nemají.
+    analysis: AnswerAnalysis | None = None

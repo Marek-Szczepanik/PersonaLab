@@ -155,13 +155,27 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 ## Výsledky porovnání
 
 - Každé porovnání se ukládá do samostatného souboru **data/results/<datum>_<čas>_<id>.jsonl**. Každý řádek je jeden JSON objekt s výsledkem jedné buňky a zapíše se hned, jak buňka skončí.
-- Řádek obsahuje otázku, personu, model, stav (`done`, `error`, nebo `interrupted` při přeskočení či zastavení), odpověď, případnou chybu, názvy souborů i texty úryvků předaných modelu, měření času a tokenů a použité nastavení RAG.
+- Řádek obsahuje otázku, personu, model, stav (`done`, `error`, nebo `interrupted` při přeskočení či zastavení), odpověď, případnou chybu, názvy souborů i texty úryvků předaných modelu, měření času a tokenů, použité nastavení RAG a u hotových odpovědí i automatickou analýzu.
 - Složka **data/results/** se do Gitu neukládá.
 - Soubory lze načíst například knihovnou pandas, která není součástí závislostí projektu:
   ```python
   import pandas as pd
   results = pd.read_json("data/results/2026-12-20_15-30-00_abc123.jsonl", lines=True)
   ```
+
+## Automatická analýza
+
+- Každá hotová odpověď se po vygenerování automaticky zkontroluje. Výsledek se zobrazí pod odpovědí a uloží se do výsledků.
+- Kontroly pravidel jsou jednoduché heuristiky bez použití modelu:
+  - **Věty** – počet vět a jestli odpověď nepřekračuje limit `PERSONALAB_MAX_ANSWER_SENTENCES`.
+  - **Cizí písmo** – písmena jiného než latinského písma, například azbuka nebo čínské znaky.
+  - **Markdown** – nadpisy, odrážky, tučné písmo, kód nebo tabulky.
+  - **Zmiňuje podklady** – odkazy na podklady, úryvky, číslované zdroje nebo soubory, které pravidla zakazují.
+  - **Mluví ve 3. osobě** – persona zmiňuje své příjmení, například „Kant tvrdí…“.
+- Pro osobnosti s podklady se navíc počítají embeddings odpovědi embedding modelem indexu:
+  - **Podklady** – nejvyšší kosinová podobnost odpovědi s úryvky předanými modelu (0 až 1). Vyšší hodnota znamená, že odpověď více vychází z podkladů.
+  - **Persona** – kolik z 10 nejbližších úryvků celého indexu patří dané osobnosti. Ukazuje, jestli odpověď obsahově odpovídá své osobnosti. Hodnotu ovlivňuje i počet podkladů jednotlivých osobností.
+- Tlačítko **Souhrn** nad maticí zobrazí průměry a podíly podle modelů a osobností za aktuální porovnání nebo za všechny uložené výsledky, včetně rychlosti generování a doby do prvního tokenu. Chyby a přerušené odpovědi se do souhrnu nepočítají.
 
 ## Nastavení
 

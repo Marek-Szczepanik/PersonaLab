@@ -2,13 +2,24 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import FileResponse
 
-from api.repositories.result_repository import result_path
+from api.analysis.summary import summarize
+from api.repositories.result_repository import load_results, result_path
 from api.schemas.comparison_request import RUN_ID_PATTERN
+from api.schemas.results_summary import ResultsSummary
 
 router = APIRouter(prefix="/api", tags=["results"])
+
+
+@router.get("/results/summary")
+def get_summary(run_id: Annotated[str | None, Query(pattern=RUN_ID_PATTERN)] = None) -> ResultsSummary:
+    """Shrne analýzu jednoho porovnání, bez ID všech uložených výsledků."""
+    try:
+        return summarize(load_results(run_id))
+    except OSError as error:
+        raise HTTPException(500, "Uložené výsledky se nepodařilo načíst.") from error
 
 
 @router.get("/results/{run_id}")

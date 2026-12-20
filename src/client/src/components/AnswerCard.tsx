@@ -1,3 +1,4 @@
+import AnswerAnalysisInfo from './AnswerAnalysisInfo'
 import AnswerText from './AnswerText'
 import GenerationStatsInfo from './GenerationStatsInfo'
 import SourcesInfo from './SourcesInfo'
@@ -29,6 +30,7 @@ export default function AnswerCard({ result, onSkip }: AnswerCardProps) {
           </div>
           {result.context?.warning && <p className="answer-warning">{result.context.warning}</p>}
           {result.text && <AnswerText text={result.text} />}
+          {result.analysis && <AnswerAnalysisInfo analysis={result.analysis} />}
           {result.status === 'error' && <p className="answer-error" role="alert">{result.error}</p>}
         </>
       ) : <span>Bez odpovědi</span>}

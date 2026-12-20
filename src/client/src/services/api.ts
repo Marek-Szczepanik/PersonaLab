@@ -1,7 +1,8 @@
 import type { ModelsResponse } from '../types/ModelTypes'
 import type { HealthResponse } from '../types/ApiTypes'
 import type { Persona, PersonaCreate } from '../types/PersonaTypes'
-import type { ComparisonEvent, ComparisonRequest, GenerationStats, RetrievalContext } from '../types/ComparisonTypes'
+import type { AnswerAnalysis, ComparisonEvent, ComparisonRequest, GenerationStats, RetrievalContext } from '../types/ComparisonTypes'
+import type { ResultsSummary } from '../types/SummaryTypes'
 
 /** Provede požadavek a převede chyby backendu na srozumitelnou zprávu. */
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -51,6 +52,16 @@ function isGenerationStats(value: unknown): value is GenerationStats {
       .every(key => stats[key] === null || isNumber(stats[key]))
 }
 
+/** Ověří tvar analýzy odpovědi. */
+function isAnswerAnalysis(value: unknown): value is AnswerAnalysis {
+  const analysis = value as Record<string, unknown>
+  const isScore = (item: unknown) => item === null || (typeof item === 'number' && Number.isFinite(item))
+  return typeof analysis === 'object' && analysis !== null
+    && typeof analysis.sentences === 'number' && typeof analysis.sentence_limit === 'number'
+    && ['over_limit', 'foreign_script', 'markdown', 'mentions_sources', 'third_person'].every(key => typeof analysis[key] === 'boolean')
+    && isScore(analysis.groundedness) && isScore(analysis.persona_match)
+}
+
 /** Ověří jeden řádek stavového proudu před předáním do Reactu. */
 function parseComparisonEvent(line: string): ComparisonEvent {
   const event = JSON.parse(line) as ComparisonEvent
@@ -60,7 +71,8 @@ function parseComparisonEvent(line: string): ComparisonEvent {
     || (event.status === 'done' && typeof event.text !== 'string')
     || (event.status === 'error' && typeof event.error !== 'string')
     || (event.context !== undefined && !isRetrievalContext(event.context))
-    || (event.stats !== undefined && !isGenerationStats(event.stats))) {
+    || (event.stats !== undefined && !isGenerationStats(event.stats))
+    || (event.analysis !== undefined && event.analysis !== null && !isAnswerAnalysis(event.analysis))) {
     throw new Error('Backend vrátil neplatný stav generování.')
   }
   return event
@@ -121,6 +133,11 @@ export async function downloadResults(runId: string): Promise<Blob> {
   }
   await checkResponse(response)
   return response.blob()
+}
+
+/** Načte souhrn analýzy jednoho porovnání, bez ID všech uložených výsledků. */
+export function getSummary(runId: string | null) {
+  return request<ResultsSummary>(`/results/summary${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`)
 }
 
 /** Ověří dostupnost stávajícího API. */
