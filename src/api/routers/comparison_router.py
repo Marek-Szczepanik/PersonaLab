@@ -1,18 +1,16 @@
 """Generování odpovědí pro jednotlivé kombinace person a modelů s podklady persony."""
 
-import asyncio
 import json
 import logging
 import time
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Mapping
 from datetime import datetime
 from functools import lru_cache
-from typing import TypeVar
 
 import httpx
 import ollama
 from anyio import CancelScope
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessageChunk
 from langchain_ollama import ChatOllama
@@ -33,7 +31,6 @@ from api.schemas.persona import Persona
 
 router = APIRouter(prefix="/api", tags=["comparison"])
 logger = logging.getLogger(__name__)
-OperationResult = TypeVar("OperationResult")
 # Časový limit spojení s Ollamou.
 OLLAMA_TIMEOUT = httpx.Timeout(300, connect=10)
 
@@ -41,26 +38,6 @@ OLLAMA_TIMEOUT = httpx.Timeout(300, connect=10)
 def encode_event(persona_id: str, model: str, status: str, **details: object) -> str:
     """Zakóduje jednu stavovou událost jako samostatný řádek JSON."""
     return json.dumps({"persona_id": persona_id, "model": model, "status": status, **details}, ensure_ascii=False) + "\n"
-
-
-async def wait_for_disconnect(request: Request) -> None:
-    """Sleduje zavření spojení, aby šlo zrušit i dlouho běžící volání Ollamy."""
-    while not await request.is_disconnected():
-        await asyncio.sleep(0.1)
-
-
-async def await_connected(operation: Awaitable[OperationResult], disconnected: asyncio.Task[None]) -> OperationResult | None:
-    """Vyčká na operaci a při odpojení klienta ji zruší včetně spojení s Ollamou."""
-    task = asyncio.ensure_future(operation)
-    try:
-        completed, _ = await asyncio.wait({task, disconnected}, return_when=asyncio.FIRST_COMPLETED)
-        if disconnected in completed:
-            return None
-        return task.result()
-    finally:
-        with CancelScope(shield=True):
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
 
 
 def save_result(
@@ -102,14 +79,16 @@ def chat_model(model: str, thinking: bool) -> ChatOllama:
     return ChatOllama(model=model, reasoning=False if thinking else None, client_kwargs={"timeout": OLLAMA_TIMEOUT})
 
 
-async def generate_comparison(data: ComparisonRequest, personas: dict[str, Persona], request: Request) -> AsyncIterator[str]:
-    """Průběžně předává text odpovědi, podklady a měření generování."""
+async def generate_comparison(data: ComparisonRequest, personas: dict[str, Persona]) -> AsyncIterator[str]:
+    """Průběžně předává text odpovědi, podklady a měření generování.
+
+    Při odpojení klienta Starlette generátor zruší, zrušení projde až do spojení s Ollamou.
+    """
     for model in data.models:
         for persona_id in data.persona_ids:
             yield encode_event(persona_id, model, "waiting")
 
     client = ollama.AsyncClient(timeout=OLLAMA_TIMEOUT)
-    disconnected = asyncio.create_task(wait_for_disconnect(request))
     # Podpora přemýšlení se zjišťuje jednou pro každý model v požadavku.
     thinking_models: dict[str, bool] = {}
     stream: AsyncIterator[AIMessageChunk] | None = None
@@ -129,26 +108,16 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                 try:
                     # Podklady se hledají před generováním, i tuto fázi lze přeskočit nebo zastavit.
                     started = time.perf_counter()
-                    retrieval = await await_connected(retrieve(persona_id, data.question), disconnected)
-                    if retrieval is None:
-                        return
+                    retrieval = await retrieve(persona_id, data.question)
                     retrieved = time.perf_counter()
                     yield encode_event(persona_id, model, "generating", context=retrieval.metadata())
                     if model not in thinking_models:
-                        info = await await_connected(client.show(model), disconnected)
-                        if info is None:
-                            return
+                        info = await client.show(model)
                         thinking_models[model] = "thinking" in (info.capabilities or [])
                     thinking = thinking_models[model]
                     messages = build_messages(personas[persona_id].system_prompt, data.question, retrieval)
                     stream = chat_model(model, thinking).astream(messages)
-                    while True:
-                        try:
-                            chunk = await await_connected(anext(stream), disconnected)
-                        except StopAsyncIteration:
-                            break
-                        if chunk is None:
-                            return
+                    async for chunk in stream:
                         # Poslední část odpovědi nese důvod ukončení, počty tokenů a časy z Ollamy.
                         if chunk.response_metadata.get("done"):
                             metadata = chunk.response_metadata
@@ -168,9 +137,7 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                         error = "Model vrátil prázdnou odpověď."
                     else:
                         # Analýza proběhne před stavem Hotovo, aby se uložila spolu s odpovědí.
-                        analysis = await await_connected(analyze_answer(personas[persona_id], text, retrieval), disconnected)
-                        if analysis is None:
-                            return
+                        analysis = await analyze_answer(personas[persona_id], text, retrieval)
                     finished = True
                 except RagError as exception:
                     error = f"Podklady nelze připravit: {exception}"
@@ -198,13 +165,11 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
     finally:
         # Uzavření spojení musí doběhnout i při zrušení celé streamovací odpovědi.
         with CancelScope(shield=True):
-            disconnected.cancel()
-            await asyncio.gather(disconnected, return_exceptions=True)
             await client.close()
 
 
 @router.post("/compare")
-async def compare(data: ComparisonRequest, request: Request) -> StreamingResponse:
+async def compare(data: ComparisonRequest) -> StreamingResponse:
     """Ověří persony a vrací průběžné stavy i odpovědi proudem NDJSON."""
     try:
         personas = {persona.id: persona for persona in load_personas()}
@@ -213,7 +178,7 @@ async def compare(data: ComparisonRequest, request: Request) -> StreamingRespons
     if any(persona_id not in personas for persona_id in data.persona_ids):
         raise HTTPException(422, "Některá vybraná persona už není dostupná. Obnovte seznam person.")
     return StreamingResponse(
-        generate_comparison(data, personas, request),
+        generate_comparison(data, personas),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
