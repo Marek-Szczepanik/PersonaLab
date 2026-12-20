@@ -1,4 +1,5 @@
 import AnswerText from './AnswerText'
+import GenerationStatsInfo from './GenerationStatsInfo'
 import SourcesInfo from './SourcesInfo'
 import type { AnswerCardProps, ComparisonStatus } from '../types/ComparisonTypes'
 
@@ -22,6 +23,7 @@ export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProp
             <div className="answer-meta">
               <span className={`answer-status status-${result.status}`} role="status">{statusLabels[result.status]}</span>
               {result.context && <SourcesInfo context={result.context} anonymous={anonymous} />}
+              {result.stats && !anonymous && <GenerationStatsInfo stats={result.stats} />}
             </div>
             {result.status === 'generating' && <button type="button" className="text-button" onClick={onSkip}>Přeskočit</button>}
           </div>

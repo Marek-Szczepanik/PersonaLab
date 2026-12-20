@@ -19,6 +19,17 @@ export interface RetrievalContext {
   warning?: string
 }
 
+/** Časy v milisekundách a počty tokenů jedné odpovědi. */
+export interface GenerationStats {
+  retrieval_ms: number
+  first_token_ms: number | null
+  generation_ms: number
+  load_ms: number | null
+  prompt_tokens: number | null
+  output_tokens: number | null
+  tokens_per_second: number | null
+}
+
 /** Stavová událost nebo výsledek jedné buňky z backendu. */
 export interface ComparisonEvent {
   persona_id: string
@@ -27,6 +38,7 @@ export interface ComparisonEvent {
   text?: string
   error?: string
   context?: RetrievalContext
+  stats?: GenerationStats
 }
 
 /** Výsledky indexované podle ID persony a názvu modelu. */
@@ -53,6 +65,11 @@ export interface ComparisonMatrixProps {
 export interface SourcesInfoProps {
   context: RetrievalContext
   anonymous: boolean
+}
+
+/** Měření jedné odpovědi. */
+export interface GenerationStatsInfoProps {
+  stats: GenerationStats
 }
 
 /** Vlastnosti karty s odpovědí. */

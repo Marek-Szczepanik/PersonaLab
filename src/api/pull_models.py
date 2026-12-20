@@ -34,7 +34,7 @@ def pull(client: ollama.Client, name: str) -> None:
 
 
 def main() -> int:
-    """Stáhne chybějící modely a už stažené přeskočí."""
+    """Stáhne chybějící modely"""
     try:
         names = recommended_models()
     except OSError:

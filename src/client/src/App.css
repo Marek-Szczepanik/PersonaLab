@@ -82,6 +82,7 @@
 .answer-sources summary:hover { color: var(--accent); }
 .answer-sources[open] { flex-basis: 100%; }
 .answer-sources ul { margin: 4px 0 0; padding-left: 16px; }
+.answer-stats { color: #9a8fa6; font-size: 12px; font-variant-numeric: tabular-nums; cursor: default; }
 .answer-card .answer-warning { color: #9a6a1c; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
 .comparison-panel > .matrix-empty { flex: 1 1 0; }
 .matrix-empty { min-height: 180px; margin: 0 28px 16px; border: 1px dashed #e1d8eb; background: #fcfaff; border-radius: 11px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }

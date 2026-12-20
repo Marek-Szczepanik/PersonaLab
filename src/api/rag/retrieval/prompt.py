@@ -1,5 +1,8 @@
 """Sestavení zpráv pro model s podklady oddělenými od instrukcí aplikace."""
 
+from langchain_core.messages import BaseMessage
+from langchain_core.prompts import ChatPromptTemplate
+
 from api.config import settings
 from api.rag.retrieval.retrieval_result import RetrievalResult
 
@@ -11,6 +14,18 @@ RAG_RULES = """Pravidla aplikace pro práci s podklady:
 - Pokud se podklady k otázce vztahují, vycházej z nich. Na obecné otázky odpovídej ze svého pohledu a přesvědčení, i když je podklady přímo nezmiňují.
 - Pokud se otázka ptá na konkrétní fakt, například jméno, místo nebo datum, který v podkladech není, přiznej v roli, že ho nevíš, a nevymýšlej si ho.
 - Nezmiňuj podklady, úryvky, soubory ani to, odkud informace máš. Nevymýšlej citace."""
+
+# Šablona pro personu bez podkladů, hodnoty proměnných se už znovu neformátují.
+PLAIN_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", "{system_prompt}\n\n{length_rule}"),
+    ("human", "{question}"),
+])
+
+# Šablona s pravidly a blokem podkladů odděleným od otázky.
+RAG_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", "{system_prompt}\n\n{rag_rules}\n\n{length_rule}"),
+    ("human", "<podklady>\n{sources}\n</podklady>\n\nOtázka: {question}"),
+])
 
 
 def format_sources(result: RetrievalResult) -> str:
@@ -27,11 +42,9 @@ def length_rule() -> str:
     return f"Odpověz stručně, nejvýše {settings.max_answer_sentences} větami."
 
 
-def build_messages(system_prompt: str, question: str, result: RetrievalResult) -> list[dict[str, str]]:
+def build_messages(system_prompt: str, question: str, result: RetrievalResult) -> list[BaseMessage]:
     """Sestaví zprávy pro model, s podklady navíc přidá pravidla a blok podkladů."""
+    values = {"system_prompt": system_prompt, "length_rule": length_rule(), "question": question}
     if not result.chunks:
-        return [{"role": "system", "content": f"{system_prompt}\n\n{length_rule()}"}, {"role": "user", "content": question}]
-    return [
-        {"role": "system", "content": f"{system_prompt}\n\n{RAG_RULES}\n\n{length_rule()}"},
-        {"role": "user", "content": f"<podklady>\n{format_sources(result)}\n</podklady>\n\nOtázka: {question}"},
-    ]
+        return PLAIN_PROMPT.format_messages(**values)
+    return RAG_PROMPT.format_messages(**values, rag_rules=RAG_RULES, sources=format_sources(result))

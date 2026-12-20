@@ -1,7 +1,7 @@
 import type { ModelsResponse } from '../types/ModelTypes'
 import type { HealthResponse } from '../types/ApiTypes'
 import type { Persona, PersonaCreate } from '../types/PersonaTypes'
-import type { ComparisonEvent, ComparisonRequest, RetrievalContext } from '../types/ComparisonTypes'
+import type { ComparisonEvent, ComparisonRequest, GenerationStats, RetrievalContext } from '../types/ComparisonTypes'
 
 /** Provede požadavek a převede chyby backendu na srozumitelnou zprávu. */
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -41,6 +41,16 @@ function isRetrievalContext(value: unknown): value is RetrievalContext {
     && (context.warning === undefined || typeof context.warning === 'string')
 }
 
+/** Ověří tvar měření odpovědi, nepovinné hodnoty mohou chybět jako null. */
+function isGenerationStats(value: unknown): value is GenerationStats {
+  const stats = value as Record<string, unknown>
+  const isNumber = (item: unknown) => typeof item === 'number' && Number.isFinite(item)
+  return typeof stats === 'object' && stats !== null
+    && isNumber(stats.retrieval_ms) && isNumber(stats.generation_ms)
+    && ['first_token_ms', 'load_ms', 'prompt_tokens', 'output_tokens', 'tokens_per_second']
+      .every(key => stats[key] === null || isNumber(stats[key]))
+}
+
 /** Ověří jeden řádek stavového proudu před předáním do Reactu. */
 function parseComparisonEvent(line: string): ComparisonEvent {
   const event = JSON.parse(line) as ComparisonEvent
@@ -49,7 +59,8 @@ function parseComparisonEvent(line: string): ComparisonEvent {
     || (event.text !== undefined && typeof event.text !== 'string')
     || (event.status === 'done' && typeof event.text !== 'string')
     || (event.status === 'error' && typeof event.error !== 'string')
-    || (event.context !== undefined && !isRetrievalContext(event.context))) {
+    || (event.context !== undefined && !isRetrievalContext(event.context))
+    || (event.stats !== undefined && !isGenerationStats(event.stats))) {
     throw new Error('Backend vrátil neplatný stav generování.')
   }
   return event

@@ -3,7 +3,9 @@
 import asyncio
 import json
 import logging
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable
+import time
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Mapping
+from functools import lru_cache
 from typing import TypeVar
 
 import httpx
@@ -11,7 +13,10 @@ import ollama
 from anyio import CancelScope
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from langchain_core.messages import AIMessageChunk
+from langchain_ollama import ChatOllama
 
+from api.generation.generation_stats import GenerationStats
 from api.rag.rag_error import RagError
 from api.rag.retrieval.prompt import build_messages
 from api.rag.retrieval.retriever import retrieve
@@ -22,6 +27,8 @@ from api.schemas.persona import Persona
 router = APIRouter(prefix="/api", tags=["comparison"])
 logger = logging.getLogger(__name__)
 OperationResult = TypeVar("OperationResult")
+# Časový limit spojení s Ollamou.
+OLLAMA_TIMEOUT = httpx.Timeout(300, connect=10)
 
 
 def encode_event(persona_id: str, model: str, status: str, **details: object) -> str:
@@ -49,62 +56,70 @@ async def await_connected(operation: Awaitable[OperationResult], disconnected: a
             await asyncio.gather(task, return_exceptions=True)
 
 
+@lru_cache(maxsize=32)
+def chat_model(model: str, thinking: bool) -> ChatOllama:
+    """Sdílený chatovací model, u modelů s podporou přemýšlení ho vypne."""
+    return ChatOllama(model=model, reasoning=False if thinking else None, client_kwargs={"timeout": OLLAMA_TIMEOUT})
+
+
 async def generate_comparison(data: ComparisonRequest, personas: dict[str, Persona], request: Request) -> AsyncIterator[str]:
-    """Průběžně předává text odpovědi a vypíná přemýšlení modelu."""
+    """Průběžně předává text odpovědi, podklady a měření generování."""
     for model in data.models:
         for persona_id in data.persona_ids:
             yield encode_event(persona_id, model, "waiting")
 
-    client = ollama.AsyncClient(timeout=httpx.Timeout(300, connect=10))
+    client = ollama.AsyncClient(timeout=OLLAMA_TIMEOUT)
     disconnected = asyncio.create_task(wait_for_disconnect(request))
-    stream = None
+    # Podpora přemýšlení se zjišťuje jednou pro každý model v požadavku.
+    thinking_models: dict[str, bool] = {}
+    stream: AsyncIterator[AIMessageChunk] | None = None
     try:
         # Stejný model obslouží všechny persony před přechodem na další model.
         for model in data.models:
             for persona_id in data.persona_ids:
                 yield encode_event(persona_id, model, "generating")
                 text = ""
-                had_thinking = False
-                completed_response = False
-                done_reason = None
+                metadata: Mapping[str, object] = {}
+                first_token = None
                 try:
                     # Podklady se hledají před generováním, i tuto fázi lze přeskočit nebo zastavit.
+                    started = time.perf_counter()
                     retrieval = await await_connected(retrieve(persona_id, data.question), disconnected)
                     if retrieval is None:
                         return
+                    retrieved = time.perf_counter()
                     yield encode_event(persona_id, model, "generating", context=retrieval.metadata())
-                    info = await await_connected(client.show(model), disconnected)
-                    if info is None:
-                        return
-                    stream = await await_connected(client.chat(
-                        model=model,
-                        messages=build_messages(personas[persona_id].system_prompt, data.question, retrieval),
-                        think=False if "thinking" in (info.capabilities or []) else None,
-                        stream=True,
-                    ), disconnected)
-                    if stream is None:
-                        return
+                    if model not in thinking_models:
+                        info = await await_connected(client.show(model), disconnected)
+                        if info is None:
+                            return
+                        thinking_models[model] = "thinking" in (info.capabilities or [])
+                    thinking = thinking_models[model]
+                    messages = build_messages(personas[persona_id].system_prompt, data.question, retrieval)
+                    stream = chat_model(model, thinking).astream(messages)
                     while True:
                         try:
-                            part = await await_connected(anext(stream), disconnected)
+                            chunk = await await_connected(anext(stream), disconnected)
                         except StopAsyncIteration:
                             break
-                        if part is None:
+                        if chunk is None:
                             return
-                        had_thinking = had_thinking or bool(part.message.thinking)
-                        if part.message.content:
-                            text += part.message.content
+                        # Poslední část odpovědi nese důvod ukončení, počty tokenů a časy z Ollamy.
+                        if chunk.response_metadata.get("done"):
+                            metadata = chunk.response_metadata
+                        if chunk.text:
+                            first_token = first_token or time.perf_counter()
+                            text += chunk.text
                             yield encode_event(persona_id, model, "generating", text=text)
-                        if part.done:
-                            completed_response = True
-                            done_reason = part.done_reason
-                    if not completed_response:
+                    stats = GenerationStats.measure(started, retrieved, first_token, time.perf_counter(), metadata).to_dict()
+                    if not metadata:
                         yield encode_event(persona_id, model, "error", error="Spojení s Ollamou skončilo před dokončením odpovědi.")
-                    elif done_reason == "length":
-                        yield encode_event(persona_id, model, "error", error="Model dosáhl limitu délky před dokončením odpovědi.")
+                    elif metadata.get("done_reason") == "length":
+                        yield encode_event(persona_id, model, "error", error="Model dosáhl limitu délky před dokončením odpovědi.", stats=stats)
                     elif text.strip():
-                        yield encode_event(persona_id, model, "done", text=text)
-                    elif had_thinking:
+                        yield encode_event(persona_id, model, "done", text=text, stats=stats)
+                    elif thinking and stats["output_tokens"]:
+                        # Přemýšlení se do odpovědi nepředává, model ale tokeny vygeneroval.
                         yield encode_event(persona_id, model, "error", error="Model vygeneroval pouze interní přemýšlení bez výsledné odpovědi.")
                     else:
                         yield encode_event(persona_id, model, "error", error="Model vrátil prázdnou odpověď.")
@@ -123,7 +138,7 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                     if isinstance(stream, AsyncGenerator):
                         with CancelScope(shield=True):
                             await stream.aclose()
-                        stream = None
+                    stream = None
     finally:
         # Uzavření spojení musí doběhnout i při zrušení celé streamovací odpovědi.
         with CancelScope(shield=True):
