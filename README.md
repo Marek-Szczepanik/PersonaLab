@@ -2,7 +2,7 @@
 
 Webová aplikace pro porovnávání odpovědí AI osobností napříč jazykovými modely spuštěnými lokálně přes **Ollamu**. Uživatel položí jednu otázku a aplikace ji předá každé kombinaci vybrané osobnosti a modelu. Odpovědi se zobrazují průběžně v matici, kde řádky představují osobnosti a sloupce modely.
 
-Jedná se o týmový školní projekt. Osobnosti jsou uložené v JSON souborech, aplikace nepotřebuje databázi ani cloudovou službu.
+Jedná se o týmový školní projekt. Osobnosti jsou uložené v JSON souborech a jejich podklady v lokální vektorové databázi, aplikace nepotřebuje databázový server ani cloudovou službu.
 
 ## Cíle projektu
 
@@ -11,6 +11,26 @@ Jedná se o týmový školní projekt. Osobnosti jsou uložené v JSON souborech
   - mezi modely se stejnou osobností.
 - Umožnit snadné přidávání vlastních osobností a lokálních modelů bez úprav kódu.
 - Podložit odpovědi osobností vlastními dokumenty pomocí RAG.
+- Automaticky vyhodnotit odpovědi z hlediska dodržení pravidel, vztahu k podkladům a rychlosti modelů.
+
+## Jak aplikace funguje
+
+1. Frontend posílá každou kombinaci osobnosti a modelu jako samostatný požadavek, nejdřív všechny osobnosti s prvním modelem, pak s dalším. Díky tomu lze každou buňku samostatně přeskočit.
+2. Backend vyhledá v indexu nejrelevantnější úryvky podkladů dané osobnosti. Výsledek vyhledávání se pro stejnou otázku a osobnost použije znovu, takže všechny modely v řádku dostanou stejné podklady.
+3. Prompt se skládá ze system promptu osobnosti, pravidel pro práci s podklady a limitu počtu vět. Podklady jsou ve zprávě uživatele v bloku `<podklady>`, odděleně od otázky.
+4. Model v Ollamě generuje odpověď přes LangChain a text se průběžně posílá do prohlížeče. Přemýšlení se u modelů, které ho podporují, vypíná kvůli rychlosti.
+5. Hotová odpověď se automaticky zanalyzuje a výsledek buňky se uloží do **data/results/**.
+
+Backend poskytuje tyto endpointy:
+
+| Endpoint | Popis |
+|---|---|
+| `GET /api/health` | dostupnost backendu |
+| `GET /api/models` | modely z Ollamy včetně údajů o výrobci |
+| `GET /api/personas`, `POST /api/personas` | seznam osobností a vytvoření nové |
+| `POST /api/compare` | generování odpovědí, proud NDJSON se stavy, podklady, textem, měřením a analýzou |
+| `GET /api/results/summary` | souhrn analýzy, s parametrem `run_id` jen za jedno porovnání |
+| `GET /api/results/{run_id}` | stažení výsledků porovnání jako JSONL |
 
 ## Instalace
 
@@ -40,7 +60,7 @@ cd ../..
 # stažení doporučených modelů včetně embedding modelu (Ollama musí běžet)
 python -m api.pull_models
 
-# vytvoření indexu podkladů
+# vytvoření indexu podkladů, první indexace může trvat několik minut
 python -m api.rag
 ```
 
@@ -81,6 +101,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **Přeskočit** přeruší aktuální buňku a pokračuje další, **Zastavit** ukončí celé porovnání. Už získaný text zůstane zobrazený.
 - U každé odpovědi je uveden počet podkladů a kliknutím se zobrazí názvy souborů, ze kterých model vycházel. Odpovědi bez podkladů jsou označené **Bez podkladů**.
 - U odpovědi je uvedena celková doba a rychlost generování, podrobnosti se zobrazí po najetí myší.
+- Pod hotovou odpovědí je výsledek automatické analýzy, tlačítko **Souhrn** nad maticí zobrazí přehled podle modelů a osobností (viz **Automatická analýza**).
 - Výsledky se průběžně ukládají a tlačítkem **Stáhnout výsledky** nad maticí je stáhnete (viz **Výsledky porovnání**).
 - Aplikaci ukončíte pomocí `Ctrl+C` v terminálech backendu a frontendu.
 
@@ -150,7 +171,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Výchozí embedding model je **bge-m3**. Jiný model nastavíte v souboru **.env** (viz **Nastavení**), stáhnete ho a spustíte indexaci znovu.
 - Název použitého modelu se ukládá do indexu, aby vyhledávání vždy používalo stejný model jako indexace.
 - Před každou odpovědí se v indexu vyhledají nejrelevantnější úryvky dané osobnosti a předají se modelu spolu s otázkou. Všechny modely v jednom řádku matice dostanou stejné podklady.
-- Osobnost bez dokumentů funguje jako dřív. Pokud dokumenty existují, ale index chybí nebo nejde použít, zobrazí se u odpovědi chyba s návodem. Pokud se dokumenty od poslední indexace změnily, zobrazí se upozornění.
+- Osobnost bez dokumentů odpovídá jen podle svého system promptu a odpověď je označená **Bez podkladů**. Pokud dokumenty existují, ale index chybí nebo nejde použít, zobrazí se u odpovědi chyba s návodem. Pokud se dokumenty od poslední indexace změnily, zobrazí se upozornění.
 
 ## Výsledky porovnání
 
@@ -194,7 +215,13 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 
 ## Struktura projektu
 
-- **src/api/** – backend FastAPI: **routers/** endpointy, **schemas/** datové třídy, **repositories/** práce se soubory person, **rag/** indexace podkladů
+- **src/api/** – backend FastAPI:
+  - **routers/** – endpointy
+  - **schemas/** – datové třídy požadavků, výsledků a analýzy
+  - **repositories/** – práce se soubory osobností, údajů o modelech a výsledků
+  - **rag/** – indexace podkladů (**indexing/**) a jejich vyhledávání a sestavení promptu (**retrieval/**)
+  - **generation/** – měření času a tokenů při generování
+  - **analysis/** – automatická analýza odpovědí a souhrn výsledků
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností
 - **data/models.json** – výrobci, jejich země a data vydání modelů
@@ -210,6 +237,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Python 3.14
 - Node.js 24
 - React 19.3 + TypeScript 6.0 – webové rozhraní
+- react-markdown 10 – vykreslení odpovědí ve formátu Markdown
 - flag-icons 7.8 – vlajky zemí výrobců modelů
 - Vite 8.3 – vývojový server a build frontendu
 - ESLint 10 – kontrola kódu frontendu
