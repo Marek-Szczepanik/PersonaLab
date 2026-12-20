@@ -11,6 +11,8 @@ class RetrievalResult:
 
     chunks: list[Document] = field(default_factory=list)
     warning: str | None = None
+    # Embedding model indexu, ze kterého podklady pocházejí.
+    embedding_model: str | None = None
 
     @property
     def sources(self) -> list[str]:

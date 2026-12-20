@@ -49,6 +49,7 @@ export interface ComparisonRequest {
   question: string
   persona_ids: string[]
   models: Model[]
+  run_id: string
 }
 
 /** Výběr určující rozměry a popisky matice. */
@@ -63,6 +64,11 @@ export interface ComparisonMatrixProps {
 /** Podklady jedné odpovědi. */
 export interface SourcesInfoProps {
   context: RetrievalContext
+}
+
+/** ID porovnání, jehož výsledky se stahují. */
+export interface ResultsDownloadProps {
+  runId: string
 }
 
 /** Měření jedné odpovědi. */

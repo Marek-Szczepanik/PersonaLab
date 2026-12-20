@@ -4,11 +4,13 @@ import CreatePersonaDialog from './components/CreatePersonaDialog'
 import ModelSelector from './components/ModelSelector'
 import PersonaSelector from './components/PersonaSelector'
 import QuestionForm from './components/QuestionForm'
+import ResultsDownload from './components/ResultsDownload'
 import SelectorsToggle from './components/SelectorsToggle'
 import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
 import type { Model, ModelDetails } from './types/ModelTypes'
 import type { ComparisonEvent, ComparisonResults, ComparisonRun } from './types/ComparisonTypes'
+import { createRunId } from './utils/runId'
 import './App.css'
 
 /** Skládá rozhraní a udržuje výběry i průběžné výsledky porovnání. */
@@ -27,6 +29,7 @@ export default function App() {
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [results, setResults] = useState<ComparisonResults>({})
+  const [runId, setRunId] = useState<string | null>(null)
   const [comparing, setComparing] = useState(false)
   const comparisonRun = useRef<ComparisonRun | null>(null)
 
@@ -127,6 +130,8 @@ export default function App() {
     if (!canSubmit || comparisonRun.current) return
     const run: ComparisonRun = { controller: null, personaId: null, model: null, stopped: false }
     comparisonRun.current = run
+    const id = createRunId()
+    setRunId(id)
     setComparing(true)
     setResults(Object.fromEntries(chosenPersonas.map(persona => [persona.id,
       Object.fromEntries(selectedModels.map(model => [model, {
@@ -144,7 +149,7 @@ export default function App() {
           let finished = false
           let failure = 'Generování bylo přerušeno před dokončením odpovědi.'
           try {
-            await compare({ question: question.trim(), persona_ids: [persona.id], models: [model] }, event => {
+            await compare({ question: question.trim(), persona_ids: [persona.id], models: [model], run_id: id }, event => {
               if (comparisonRun.current !== run || controller.signal.aborted || run.stopped) return
               if (event.persona_id !== persona.id || event.model !== model) return
               finished = event.status === 'done' || event.status === 'error'
@@ -217,6 +222,7 @@ export default function App() {
               modelCount={selectedModels.length}
               onToggle={() => setSelectorsOpen(open => !open)}
             />
+            {runId && Object.keys(results).length > 0 && <ResultsDownload runId={runId} />}
           </div>
           <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} results={results} onSkip={handleSkip} />
           <QuestionForm

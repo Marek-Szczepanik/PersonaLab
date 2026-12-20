@@ -135,4 +135,4 @@ async def retrieve(persona_id: str, question: str) -> RetrievalResult:
             _results.move_to_end(key)
     except ChromaError as error:
         raise RagError("Index podkladů nelze načíst. Pokud právě běží indexace, zkuste to po jejím dokončení.") from error
-    return RetrievalResult(chunks, warning)
+    return RetrievalResult(chunks, warning, index.embedding_model)

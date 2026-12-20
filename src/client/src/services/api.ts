@@ -111,6 +111,18 @@ export async function compare(
   }
 }
 
+/** Stáhne uložené výsledky jednoho porovnání. */
+export async function downloadResults(runId: string): Promise<Blob> {
+  let response: Response
+  try {
+    response = await fetch(`/api/results/${encodeURIComponent(runId)}`, { signal: AbortSignal.timeout(15000) })
+  } catch {
+    throw new Error('Backend neodpovídá. Ověřte, že běží, a zkuste to znovu.')
+  }
+  await checkResponse(response)
+  return response.blob()
+}
+
 /** Ověří dostupnost stávajícího API. */
 export function getHealth() {
   return request<HealthResponse>('/health')

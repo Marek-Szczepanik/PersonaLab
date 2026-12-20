@@ -39,6 +39,10 @@
 .matrix-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 28px; }
 .selectors-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; color: #81758e; font-size: 13px; }
 .selectors-toggle:hover { color: var(--accent); }
+.results-download { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; }
+.results-download .field-error { margin: 0; }
+.toolbar-button { border: 0; padding: 0; background: transparent; color: #81758e; font-size: 13px; flex-shrink: 0; }
+.toolbar-button:hover { color: var(--accent); }
 /* Matice zabere zbylé místo a karty ho vyplní podle počtu řádků. */
 .matrix-scroll { flex: 1 1 0; min-height: 0; overflow: auto; container-type: size; margin: 0 18px; padding: 0 10px 10px; scrollbar-width: thin; scrollbar-color: #d8cce9 #faf8fe; }
 /* Sloupec person má pevnou šířku, modely si rovnoměrně dělí zbytek a mají minimální šířku (--cols = počet modelů). */

@@ -5,6 +5,7 @@ import json
 import logging
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Mapping
+from datetime import datetime
 from functools import lru_cache
 from typing import TypeVar
 
@@ -16,12 +17,16 @@ from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessageChunk
 from langchain_ollama import ChatOllama
 
+from api.config import settings
 from api.generation.generation_stats import GenerationStats
 from api.rag.rag_error import RagError
 from api.rag.retrieval.prompt import build_messages
+from api.rag.retrieval.retrieval_result import RetrievalResult
 from api.rag.retrieval.retriever import retrieve
 from api.repositories.persona_repository import load_personas
+from api.repositories.result_repository import append_result
 from api.schemas.comparison_request import ComparisonRequest
+from api.schemas.comparison_result import ComparisonResult, ResultChunk, ResultSettings
 from api.schemas.persona import Persona
 
 router = APIRouter(prefix="/api", tags=["comparison"])
@@ -56,6 +61,38 @@ async def await_connected(operation: Awaitable[OperationResult], disconnected: a
             await asyncio.gather(task, return_exceptions=True)
 
 
+def save_result(
+    data: ComparisonRequest, persona: Persona, model: str, answer: str, error: str | None, finished: bool,
+    retrieval: RetrievalResult | None, stats: GenerationStats | None,
+) -> None:
+    """Uloží výsledek buňky, chyba zápisu ale porovnání nepřeruší."""
+    if data.run_id is None:
+        return
+    chunks = retrieval.chunks if retrieval else []
+    try:
+        append_result(ComparisonResult(
+            run_id=data.run_id,
+            finished_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+            question=data.question,
+            persona_id=persona.id,
+            persona_name=persona.name,
+            model=model,
+            status="error" if error else "done" if finished else "interrupted",
+            answer=answer,
+            error=error,
+            sources=retrieval.sources if retrieval else [],
+            chunks=[ResultChunk(chunk_id=chunk.metadata["chunk_id"], source=chunk.metadata["source"], text=chunk.page_content) for chunk in chunks],
+            stats=stats,
+            settings=ResultSettings(
+                embedding_model=retrieval.embedding_model if retrieval else None,
+                top_k=settings.top_k,
+                max_answer_sentences=settings.max_answer_sentences,
+            ),
+        ))
+    except OSError:
+        logger.exception("Výsledek porovnání %s se nepodařilo uložit.", data.run_id)
+
+
 @lru_cache(maxsize=32)
 def chat_model(model: str, thinking: bool) -> ChatOllama:
     """Sdílený chatovací model, u modelů s podporou přemýšlení ho vypne."""
@@ -79,6 +116,10 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
             for persona_id in data.persona_ids:
                 yield encode_event(persona_id, model, "generating")
                 text = ""
+                error: str | None = None
+                finished = False
+                retrieval: RetrievalResult | None = None
+                stats: GenerationStats | None = None
                 metadata: Mapping[str, object] = {}
                 first_token = None
                 try:
@@ -111,34 +152,40 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                             first_token = first_token or time.perf_counter()
                             text += chunk.text
                             yield encode_event(persona_id, model, "generating", text=text)
-                    stats = GenerationStats.measure(started, retrieved, first_token, time.perf_counter(), metadata).to_dict()
+                    stats = GenerationStats.measure(started, retrieved, first_token, time.perf_counter(), metadata)
                     if not metadata:
-                        yield encode_event(persona_id, model, "error", error="Spojení s Ollamou skončilo před dokončením odpovědi.")
+                        error = "Spojení s Ollamou skončilo před dokončením odpovědi."
                     elif metadata.get("done_reason") == "length":
-                        yield encode_event(persona_id, model, "error", error="Model dosáhl limitu délky před dokončením odpovědi.", stats=stats)
-                    elif text.strip():
-                        yield encode_event(persona_id, model, "done", text=text, stats=stats)
-                    elif thinking and stats["output_tokens"]:
+                        error = "Model dosáhl limitu délky před dokončením odpovědi."
+                    elif not text.strip() and thinking and stats.output_tokens:
                         # Přemýšlení se do odpovědi nepředává, model ale tokeny vygeneroval.
-                        yield encode_event(persona_id, model, "error", error="Model vygeneroval pouze interní přemýšlení bez výsledné odpovědi.")
-                    else:
-                        yield encode_event(persona_id, model, "error", error="Model vrátil prázdnou odpověď.")
-                except RagError as error:
-                    yield encode_event(persona_id, model, "error", error=f"Podklady nelze připravit: {error}")
+                        error = "Model vygeneroval pouze interní přemýšlení bez výsledné odpovědi."
+                    elif not text.strip():
+                        error = "Model vrátil prázdnou odpověď."
+                    finished = True
+                except RagError as exception:
+                    error = f"Podklady nelze připravit: {exception}"
                 except (ConnectionError, httpx.ConnectError):
-                    yield encode_event(persona_id, model, "error", error="Ollama není dostupná.")
+                    error = "Ollama není dostupná."
                 except httpx.TimeoutException:
-                    yield encode_event(persona_id, model, "error", error="Model neodpověděl v časovém limitu.")
-                except ollama.ResponseError as error:
-                    yield encode_event(persona_id, model, "error", error=f"Ollama: {error.error}")
+                    error = "Model neodpověděl v časovém limitu."
+                except ollama.ResponseError as exception:
+                    error = f"Ollama: {exception.error}"
                 except Exception:
                     logger.exception("Generování selhalo pro personu %s a model %s.", persona_id, model)
-                    yield encode_event(persona_id, model, "error", error="Odpověď se nepodařilo vygenerovat.")
+                    error = "Odpověď se nepodařilo vygenerovat."
                 finally:
                     if isinstance(stream, AsyncGenerator):
                         with CancelScope(shield=True):
                             await stream.aclose()
                     stream = None
+                    # Ukládá se i přerušená buňka, proto zápis probíhá ve finally.
+                    save_result(data, personas[persona_id], model, text, error, finished, retrieval, stats)
+                details = {"stats": stats.to_dict()} if stats else {}
+                if error:
+                    yield encode_event(persona_id, model, "error", error=error, **details)
+                else:
+                    yield encode_event(persona_id, model, "done", text=text, **details)
     finally:
         # Uzavření spojení musí doběhnout i při zrušení celé streamovací odpovědi.
         with CancelScope(shield=True):

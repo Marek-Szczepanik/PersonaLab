@@ -80,6 +80,8 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Každá buňka matice zobrazuje stav **Čeká**, **Přemýšlí**, **Hotovo**, **Chyba**, **Přeskočeno** nebo **Zastaveno**. Text odpovědi se vypisuje průběžně.
 - **Přeskočit** přeruší aktuální buňku a pokračuje další, **Zastavit** ukončí celé porovnání. Už získaný text zůstane zobrazený.
 - U každé odpovědi je uveden počet podkladů a kliknutím se zobrazí názvy souborů, ze kterých model vycházel. Odpovědi bez podkladů jsou označené **Bez podkladů**.
+- U odpovědi je uvedena celková doba a rychlost generování, podrobnosti se zobrazí po najetí myší.
+- Výsledky se průběžně ukládají a tlačítkem **Stáhnout výsledky** nad maticí je stáhnete (viz **Výsledky porovnání**).
 - Aplikaci ukončíte pomocí `Ctrl+C` v terminálech backendu a frontendu.
 
 ## Přidání osobnosti
@@ -150,6 +152,17 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Před každou odpovědí se v indexu vyhledají nejrelevantnější úryvky dané osobnosti a předají se modelu spolu s otázkou. Všechny modely v jednom řádku matice dostanou stejné podklady.
 - Osobnost bez dokumentů funguje jako dřív. Pokud dokumenty existují, ale index chybí nebo nejde použít, zobrazí se u odpovědi chyba s návodem. Pokud se dokumenty od poslední indexace změnily, zobrazí se upozornění.
 
+## Výsledky porovnání
+
+- Každé porovnání se ukládá do samostatného souboru **data/results/<datum>_<čas>_<id>.jsonl**. Každý řádek je jeden JSON objekt s výsledkem jedné buňky a zapíše se hned, jak buňka skončí.
+- Řádek obsahuje otázku, personu, model, stav (`done`, `error`, nebo `interrupted` při přeskočení či zastavení), odpověď, případnou chybu, názvy souborů i texty úryvků předaných modelu, měření času a tokenů a použité nastavení RAG.
+- Složka **data/results/** se do Gitu neukládá.
+- Soubory lze načíst například knihovnou pandas, která není součástí závislostí projektu:
+  ```python
+  import pandas as pd
+  results = pd.read_json("data/results/2026-12-20_15-30-00_abc123.jsonl", lines=True)
+  ```
+
 ## Nastavení
 
 - Výchozí nastavení je v **src/api/config.py**. Každou hodnotu lze přepsat souborem **.env** v kořeni projektu, který se do Gitu neukládá:
@@ -174,6 +187,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - **data/recommended_models.txt** – doporučené modely pro tým
 - **data/documents/** – textové podklady osobností
 - **data/rag_index/** – vygenerovaný index podkladů, vzniká po indexaci
+- **data/results/** – uložené výsledky porovnání
 - **requirements.txt** – Python závislosti
 - **pyproject.toml** – registrace složky src, aby šly příkazy spouštět z kořene projektu
 

@@ -15,5 +15,8 @@ dist/
 # RAG index
 rag_index/
 
+# Výsledky porovnání
+data/results/
+
 # Python balíček projektu
 *.egg-info/

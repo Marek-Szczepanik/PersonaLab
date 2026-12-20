@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     documents_dir: Path = PROJECT_DIR / "data" / "documents"
     # Složka s vektorovou databází Chroma.
     index_dir: Path = PROJECT_DIR / "data" / "rag_index"
+    # Složka s uloženými výsledky porovnání.
+    results_dir: Path = PROJECT_DIR / "data" / "results"
     # Soubor s údaji o modelech.
     models_info_path: Path = PROJECT_DIR / "data" / "models.json"
     # Seznam doporučených modelů pro stažení.
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
     # Počet zapamatovaných výsledků vyhledávání.
     search_cache_size: int = Field(default=64, ge=1)
 
-    @field_validator("personas_dir", "documents_dir", "index_dir", "models_info_path", "recommended_models_path")
+    @field_validator("personas_dir", "documents_dir", "index_dir", "results_dir", "models_info_path", "recommended_models_path")
     @classmethod
     def resolve_path(cls, value: Path) -> Path:
         """Relativní cesty bere vůči kořeni projektu, ne vůči aktuální složce."""
