@@ -10,7 +10,6 @@ Jedná se o týmový školní projekt. Osobnosti jsou uložené v JSON souborech
   - mezi osobnostmi se stejným modelem,
   - mezi modely se stejnou osobností.
 - Umožnit snadné přidávání vlastních osobností a lokálních modelů bez úprav kódu.
-- Nabídnout anonymní režim, který skryje jména osobností a omezí tak předpojatost při čtení odpovědí.
 - Podložit odpovědi osobností vlastními dokumenty pomocí RAG.
 
 ## Instalace
@@ -81,7 +80,6 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Každá buňka matice zobrazuje stav **Čeká**, **Přemýšlí**, **Hotovo**, **Chyba**, **Přeskočeno** nebo **Zastaveno**. Text odpovědi se vypisuje průběžně.
 - **Přeskočit** přeruší aktuální buňku a pokračuje další, **Zastavit** ukončí celé porovnání. Už získaný text zůstane zobrazený.
 - U každé odpovědi je uveden počet podkladů a kliknutím se zobrazí názvy souborů, ze kterých model vycházel. Odpovědi bez podkladů jsou označené **Bez podkladů**.
-- **Anonymní režim** skryje jména a popisy osobností v matici a u podkladů ukáže jen počet souborů.
 - Aplikaci ukončíte pomocí `Ctrl+C` v terminálech backendu a frontendu.
 
 ## Přidání osobnosti

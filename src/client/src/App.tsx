@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import AnonymousToggle from './components/AnonymousToggle'
 import ComparisonMatrix from './components/ComparisonMatrix'
 import CreatePersonaDialog from './components/CreatePersonaDialog'
 import ModelSelector from './components/ModelSelector'
@@ -24,7 +23,6 @@ export default function App() {
   const [personasError, setPersonasError] = useState('')
   const [modelsError, setModelsError] = useState('')
   const [apiStatus, setApiStatus] = useState('Připojování…')
-  const [anonymous, setAnonymous] = useState(false)
   const [selectorsOpen, setSelectorsOpen] = useState(true)
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
@@ -219,9 +217,8 @@ export default function App() {
               modelCount={selectedModels.length}
               onToggle={() => setSelectorsOpen(open => !open)}
             />
-            <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
           </div>
-          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} anonymous={anonymous} results={results} onSkip={handleSkip} />
+          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} results={results} onSkip={handleSkip} />
           <QuestionForm
             question={question}
             onChange={value => { setQuestion(value); setResults({}) }}

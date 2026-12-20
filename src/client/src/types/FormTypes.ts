@@ -14,12 +14,6 @@ export interface SelectorsToggleProps {
   onToggle: () => void
 }
 
-/** Řízený přepínač skrytí jmen v matici. */
-export interface AnonymousToggleProps {
-  checked: boolean
-  onChange: (checked: boolean) => void
-}
-
 /** Otázka a obsluha spuštění porovnání. */
 export interface QuestionFormProps {
   question: string

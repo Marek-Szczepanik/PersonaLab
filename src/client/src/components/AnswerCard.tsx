@@ -14,7 +14,7 @@ const statusLabels: Record<ComparisonStatus, string> = {
 }
 
 /** Zobrazuje stav konkrétní kombinace, použité podklady a odpověď nebo chybu. */
-export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProps) {
+export default function AnswerCard({ result, onSkip }: AnswerCardProps) {
   return (
     <article className={`answer-card${result ? ' has-result' : ''}`} aria-label="Odpověď modelu" aria-busy={result?.status === 'generating'}>
       {result ? (
@@ -22,8 +22,8 @@ export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProp
           <div className="answer-header">
             <div className="answer-meta">
               <span className={`answer-status status-${result.status}`} role="status">{statusLabels[result.status]}</span>
-              {result.context && <SourcesInfo context={result.context} anonymous={anonymous} />}
-              {result.stats && !anonymous && <GenerationStatsInfo stats={result.stats} />}
+              {result.context && <SourcesInfo context={result.context} />}
+              {result.stats && <GenerationStatsInfo stats={result.stats} />}
             </div>
             {result.status === 'generating' && <button type="button" className="text-button" onClick={onSkip}>Přeskočit</button>}
           </div>

@@ -19,7 +19,7 @@ function modelSummary(details?: ModelDetails): string {
 }
 
 /** Vykreslí libovolný počet řádků person a sloupců modelů. */
-export default function ComparisonMatrix({ personas, models, modelDetails, anonymous, results, onSkip }: ComparisonMatrixProps) {
+export default function ComparisonMatrix({ personas, models, modelDetails, results, onSkip }: ComparisonMatrixProps) {
   if (personas.length === 0 || models.length === 0) {
     return (
       <div className="matrix-empty">
@@ -46,15 +46,15 @@ export default function ComparisonMatrix({ personas, models, modelDetails, anony
           </tr>
         </thead>
         <tbody>
-          {personas.map((persona, index) => (
+          {personas.map(persona => (
             <tr key={persona.id}>
               <th scope="row">
-                <strong>{anonymous ? `Persona ${index + 1}` : persona.name}</strong>
-                <small>{anonymous ? 'Identita je skrytá' : persona.description}</small>
+                <strong>{persona.name}</strong>
+                <small>{persona.description}</small>
               </th>
               {models.map(model => (
                 <td key={model}>
-                  <AnswerCard result={results[persona.id]?.[model]} anonymous={anonymous} onSkip={() => onSkip(persona.id, model)} />
+                  <AnswerCard result={results[persona.id]?.[model]} onSkip={() => onSkip(persona.id, model)} />
                 </td>
               ))}
             </tr>

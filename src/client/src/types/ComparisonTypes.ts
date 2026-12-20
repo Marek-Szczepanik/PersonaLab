@@ -56,15 +56,13 @@ export interface ComparisonMatrixProps {
   personas: Persona[]
   models: Model[]
   modelDetails: Record<Model, ModelDetails>
-  anonymous: boolean
   results: ComparisonResults
   onSkip: (personaId: string, model: Model) => void
 }
 
-/** Podklady jedné odpovědi a režim jejich zobrazení. */
+/** Podklady jedné odpovědi. */
 export interface SourcesInfoProps {
   context: RetrievalContext
-  anonymous: boolean
 }
 
 /** Měření jedné odpovědi. */
@@ -75,7 +73,6 @@ export interface GenerationStatsInfoProps {
 /** Vlastnosti karty s odpovědí. */
 export interface AnswerCardProps {
   result?: ComparisonEvent
-  anonymous: boolean
   onSkip: () => void
 }
 
