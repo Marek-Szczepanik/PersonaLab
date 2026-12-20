@@ -9,6 +9,7 @@ export interface SummaryRow {
   foreign_script: number | null
   mentions_sources: number | null
   third_person: number | null
+  violations: number | null
   groundedness: number | null
   persona_match: number | null
   tokens_per_second: number | null
@@ -37,6 +38,16 @@ export interface LoadedSummary {
 export interface SummaryDialogProps {
   runId: string | null
   onClose: () => void
+}
+
+/** Seřazený sloupcový graf jedné metriky, bez max se měřítko řídí nejvyšší hodnotou. */
+export interface SummaryChartProps {
+  title: string
+  hint: string
+  rows: SummaryRow[]
+  value: (row: SummaryRow) => number | null
+  format: (value: number) => string
+  max?: number
 }
 
 /** Jedna tabulka souhrnu. */

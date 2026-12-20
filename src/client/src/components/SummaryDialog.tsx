@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import SummaryChart from './SummaryChart'
 import SummaryTable from './SummaryTable'
 import { errorMessage, getSummary } from '../services/api'
+import { formatNumber, formatShare } from '../utils/formatNumber'
 import type { LoadedSummary, SummaryDialogProps, SummaryScope } from '../types/SummaryTypes'
 
 /** Modální souhrn analýzy podle modelů a person. */
@@ -50,11 +52,52 @@ export default function SummaryDialog({ runId, onClose }: SummaryDialogProps) {
       {summary && summary.answers > 0 && (
         <>
           <p className="summary-message">Hotových odpovědí: {summary.answers} · porovnání: {summary.runs}</p>
+          <div className="summary-charts" role="group" aria-label="Grafy podle modelů">
+            <SummaryChart
+              title="Rychlost generování"
+              hint="tokeny za sekundu, vyšší je lepší"
+              rows={summary.by_model}
+              value={row => row.tokens_per_second}
+              format={value => formatNumber(value)}
+            />
+            <SummaryChart
+              title="Čas do prvního tokenu"
+              hint="bez načtení modelu, nižší je lepší"
+              rows={summary.by_model}
+              value={row => row.first_token_ms === null ? null : row.first_token_ms / 1000}
+              format={value => `${formatNumber(value)} s`}
+            />
+            <SummaryChart
+              title="Podobnost s podklady"
+              hint="0 až 1, vyšší znamená bližší podkladům"
+              rows={summary.by_model}
+              value={row => row.groundedness}
+              format={value => formatNumber(value, 2)}
+              max={1}
+            />
+            <SummaryChart
+              title="Shoda persony"
+              hint="podíl nejbližších úryvků patřících personě"
+              rows={summary.by_model}
+              value={row => row.persona_match}
+              format={formatShare}
+              max={1}
+            />
+            <SummaryChart
+              title="Porušení pravidel"
+              hint="podíl odpovědí, nižší je lepší"
+              rows={summary.by_model}
+              value={row => row.violations}
+              format={formatShare}
+              max={1}
+            />
+          </div>
           <SummaryTable title="Modely" rows={summary.by_model} />
           <SummaryTable title="Persony" rows={summary.by_persona} />
           <p className="summary-note">
             Podklady = podobnost odpovědi s předanými úryvky (0 až 1). Persona = kolik z nejbližších úryvků celého indexu patří dané personě.
-            Kontroly pravidel jsou jednoduché heuristiky, chyby a přerušené odpovědi se do souhrnu nepočítají.
+            Čas do prvního tokenu nezahrnuje načtení modelu do paměti. Kontroly pravidel jsou jednoduché heuristiky, chyby a přerušené odpovědi se do souhrnu nepočítají.
+            Číslo za názvem modelu v grafech je počet odpovědí.
           </p>
         </>
       )}

@@ -15,9 +15,12 @@ class SummaryRow(BaseModel):
     foreign_script: float | None
     mentions_sources: float | None
     third_person: float | None
+    # Podíl odpovědí, které porušily aspoň jedno pravidlo.
+    violations: float | None
     groundedness: float | None
     persona_match: float | None
     tokens_per_second: float | None
+    # Doba do prvního tokenu bez načtení modelu do paměti.
     first_token_ms: float | None
 
 

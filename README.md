@@ -196,7 +196,10 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Pro osobnosti s podklady se navíc počítají embeddings odpovědi embedding modelem indexu:
   - **Podklady** – nejvyšší kosinová podobnost odpovědi s úryvky předanými modelu (0 až 1). Vyšší hodnota znamená, že odpověď více vychází z podkladů.
   - **Persona** – kolik z 10 nejbližších úryvků celého indexu patří dané osobnosti. Ukazuje, jestli odpověď obsahově odpovídá své osobnosti. Hodnotu ovlivňuje i počet podkladů jednotlivých osobností.
-- Tlačítko **Souhrn** nad maticí zobrazí průměry a podíly podle modelů a osobností za aktuální porovnání nebo za všechny uložené výsledky, včetně rychlosti generování a doby do prvního tokenu. Chyby a přerušené odpovědi se do souhrnu nepočítají.
+- Tlačítko **Souhrn** nad maticí zobrazí přehled za aktuální porovnání nebo za všechny uložené výsledky:
+  - grafy podle modelů: rychlost generování, čas do prvního tokenu, podobnost s podklady, shoda persony a podíl odpovědí s porušeným pravidlem,
+  - tabulky podle modelů a osobností se všemi průměry a podíly, nenulová porušení pravidel jsou zvýrazněná.
+- Čas do prvního tokenu v souhrnu nezahrnuje načtení modelu do paměti, které jinak zatíží vždy první osobnost ve sloupci. Chyby a přerušené odpovědi se do souhrnu nepočítají.
 
 ## Nastavení
 

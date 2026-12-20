@@ -120,6 +120,20 @@
 .summary-table th, .summary-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .summary-table th:first-child { text-align: left; font-weight: 500; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .summary-table thead th { color: #807488; font-size: 11px; font-weight: 500; }
+.summary-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 32px; margin-top: 18px; }
+.summary-chart { margin: 0; min-width: 0; }
+.summary-chart figcaption { margin-bottom: 8px; font-size: 13px; }
+.summary-chart figcaption strong { font-weight: 600; }
+.summary-chart figcaption span { display: block; color: var(--muted); font-size: 12px; }
+.summary-chart ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.summary-chart li { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12px; }
+.chart-label { overflow: hidden; color: #3f3650; text-overflow: ellipsis; white-space: nowrap; }
+.chart-label small { margin-left: 5px; color: #9a8fa6; font-size: 11px; }
+.chart-track { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 18px; border-left: 1px solid #e4dfeb; }
+.chart-bar { flex-shrink: 0; width: calc(var(--share) * (100% - 60px)); height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.summary-chart li:hover .chart-bar { opacity: .8; }
+.chart-value { color: #62566e; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.summary-table td.summary-issue { color: #9a6a1c; font-weight: 600; }
 .summary-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 
 .brand { font-size: 22px; font-weight: 650; letter-spacing: -.6px; }
