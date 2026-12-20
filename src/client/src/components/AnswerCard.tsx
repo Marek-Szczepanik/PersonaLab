@@ -1,3 +1,4 @@
+import AnswerText from './AnswerText'
 import SourcesInfo from './SourcesInfo'
 import type { AnswerCardProps, ComparisonStatus } from '../types/ComparisonTypes'
 
@@ -25,7 +26,7 @@ export default function AnswerCard({ result, anonymous, onSkip }: AnswerCardProp
             {result.status === 'generating' && <button type="button" className="text-button" onClick={onSkip}>Přeskočit</button>}
           </div>
           {result.context?.warning && <p className="answer-warning">{result.context.warning}</p>}
-          {result.text && <p className="answer-text">{result.text}</p>}
+          {result.text && <AnswerText text={result.text} />}
           {result.status === 'error' && <p className="answer-error" role="alert">{result.error}</p>}
         </>
       ) : <span>Bez odpovědi</span>}

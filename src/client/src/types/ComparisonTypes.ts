@@ -61,3 +61,8 @@ export interface AnswerCardProps {
   anonymous: boolean
   onSkip: () => void
 }
+
+/** Text odpovědi modelu ve formátu Markdown. */
+export interface AnswerTextProps {
+  text: string
+}
