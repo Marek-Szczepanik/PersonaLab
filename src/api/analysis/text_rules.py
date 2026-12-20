@@ -19,6 +19,8 @@ SOURCE_MENTIONS = re.compile(
     r"podklad|úryv|\[\d+\]|\.(?:md|txt)\b|(?:poskytnut|uveden|dodan|přiložen)\w*\s+(?:text|dokument|zdroj|materiál)",
     re.IGNORECASE,
 )
+# Představení v 1. osobě těsně před jménem, mezi nimi mohou být nejvýše dvě slova, například křestní jméno.
+SELF_INTRODUCTION = re.compile(r"\b(?:jsem|jako|já|jmenuji\s+se)[\s,]+(?:\w+[\s,]+){0,2}$", re.IGNORECASE)
 # Samohlásky, které se při skloňování jména mění.
 VOWELS = "aeiouyáéěíóúůý"
 
@@ -67,10 +69,13 @@ def mentions_sources(text: str) -> bool:
 
 
 def uses_third_person(text: str, persona_name: str) -> bool:
-    """Zjistí, jestli persona mluví o sobě jménem, kontroluje příjmení včetně skloňovaných tvarů."""
+    """Zjistí, jestli persona mluví o sobě jménem, představení typu „Jsem Kant“ nebo „Jako Kant“ nepočítá."""
     words = re.findall(r"\w+", persona_name)
     if not words or len(words[-1]) < 3:
         return False
     surname = words[-1]
     stem = surname[:-1] if len(surname) > 4 and surname[-1].lower() in VOWELS else surname
-    return re.search(rf"\b{re.escape(stem)}\w*", text) is not None
+    for match in re.finditer(rf"\b{re.escape(stem)}\w*", text, re.IGNORECASE):
+        if not SELF_INTRODUCTION.search(text[:match.start()]):
+            return True
+    return False

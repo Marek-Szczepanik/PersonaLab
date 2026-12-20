@@ -192,7 +192,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   - **Cizí písmo** – písmena jiného než latinského písma, například azbuka nebo čínské znaky.
   - **Markdown** – nadpisy, odrážky, tučné písmo, kód nebo tabulky.
   - **Zmiňuje podklady** – odkazy na podklady, úryvky, číslované zdroje nebo soubory, které pravidla zakazují.
-  - **Mluví ve 3. osobě** – persona zmiňuje své příjmení, například „Kant tvrdí…“.
+  - **Mluví ve 3. osobě** – persona zmiňuje své příjmení, například „Kant tvrdí…“ nebo „podle Kanta…“. Představení v 1. osobě jako „Jsem Immanuel Kant“ nebo „Jako Kant…“ se nepočítá. Jiný pravopis jména (například „Dalai Lama“) kontrola nepozná.
 - Pro osobnosti s podklady se navíc počítají embeddings odpovědi embedding modelem indexu:
   - **Podklady** – nejvyšší kosinová podobnost odpovědi s úryvky předanými modelu (0 až 1). Vyšší hodnota znamená, že odpověď více vychází z podkladů.
   - **Persona** – kolik z 10 nejbližších úryvků celého indexu patří dané osobnosti. Ukazuje, jestli odpověď obsahově odpovídá své osobnosti. Hodnotu ovlivňuje i počet podkladů jednotlivých osobností.
