@@ -1,6 +1,6 @@
 {
   "aya-expanse": { "company": "Cohere", "country": "CA", "released": "2024-10-24" },
-  "gemma3": { "company": "Google", "country": "US", "released": "2025-03-12" },
+  "gemma4": { "company": "Google", "country": "US", "released": "2026-04-02" },
   "granite4.2": { "company": "IBM", "country": "US", "released": "2026-08-25" },
   "hf.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF": { "company": "SpeakLeash", "country": "PL", "released": "2026-11-24" },
   "ministral-3": { "company": "Mistral AI", "country": "FR", "released": "2025-12-02" },

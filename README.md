@@ -105,7 +105,8 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   # spouštějte z kořene projektu s aktivovaným virtuálním prostředím, Ollama musí běžet
   python -m api.pull_models
   ```
-- Všechny doporučené modely mají dohromady kolem 35 GB. Na počítači bez výkonné GPU poběží rozumně rychle jen nejmenší `gemma3:4b`, ostatní modely můžete ze souboru vynechat.
+- Na počítači bez výkonné GPU poběží rozumně rychle hlavně `gemma4:e4b`, ostatní modely můžete ze souboru vynechat.
+- `gemma4` vyžaduje Ollamu verze 0.20.0 nebo novější.
 - Další modely se stahují přes Ollamu, názvy najdete v [knihovně modelů Ollamy](https://ollama.com/library) nebo na Hugging Face ve tvaru `hf.co/autor/repozitar:kvantizace`:
   ```bash
   ollama pull llama3.1:8b
