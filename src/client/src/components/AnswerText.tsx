@@ -4,7 +4,7 @@ import type { AnswerTextProps } from '../types/ComparisonTypes'
 /** Obrázky z odpovědi nevykreslujeme, aby prohlížeč nestahoval cizí adresy. */
 const disallowedElements = ['img']
 
-/** Vykresluje text odpovědi jako Markdown; HTML z modelu se nevykonává, ale zobrazí jako text. */
+/** Vykreslí text odpovědi jako Markdown. */
 export default function AnswerText({ text }: AnswerTextProps) {
   return (
     <div className="answer-text">

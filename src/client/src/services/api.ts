@@ -55,7 +55,7 @@ function parseComparisonEvent(line: string): ComparisonEvent {
   return event
 }
 
-/** Čte NDJSON průběžně; zachová i JSON a UTF-8 znaky rozdělené mezi pakety. */
+/** Průběžně čte odpověď ve formátu NDJSON. */
 export async function compare(
   data: ComparisonRequest,
   onEvent: (event: ComparisonEvent) => void,
@@ -116,7 +116,7 @@ export async function getModels(): Promise<ModelsResponse> {
   return { models: [...new Set(data.models)], details: data.details ?? {} }
 }
 
-/** Uloží novou osobnost; existující konfigurace backend nepřepisuje. */
+/** Uloží novou osobnost. */
 export function createPersona(persona: PersonaCreate) {
   return request<Persona>('/personas', {
     method: 'POST',

@@ -6,7 +6,7 @@ function filesLabel(count: number): string {
   return `${count} ${noun}`
 }
 
-/** Stručně ukáže podklady; názvy souborů se rozbalí kliknutím, v anonymním režimu zůstanou skryté. */
+/** Ukáže podklady předané modelu. */
 export default function SourcesInfo({ context, anonymous }: SourcesInfoProps) {
   if (context.mode === 'none') return <span className="answer-sources">Bez podkladů</span>
   if (anonymous) return <span className="answer-sources">Podklady: {filesLabel(context.sources.length)}</span>

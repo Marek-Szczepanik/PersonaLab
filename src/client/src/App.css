@@ -1,4 +1,4 @@
-/* Aplikace vyplní celé okno; posouvá se jen matice uvnitř. */
+/* Aplikace vyplní celé okno, posouvá se jen matice. */
 .app-shell { height: 100svh; display: flex; flex-direction: column; padding: 0 32px 24px; }
 .site-header { flex-shrink: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 20px; }
 .api-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
@@ -46,7 +46,7 @@
 .anonymous-toggle input:checked + .switch-track { background: var(--accent); }
 .anonymous-toggle input:checked + .switch-track::after { transform: translateX(12px); }
 .anonymous-toggle input:focus-visible + .switch-track { outline: 3px solid #b79af0; outline-offset: 3px; }
-/* Matice zabere zbylé místo; karty ho vyplní podle počtu řádků (--rows) a rostou až při delším textu. */
+/* Matice zabere zbylé místo a karty ho vyplní podle počtu řádků. */
 .matrix-scroll { flex: 1 1 0; min-height: 0; overflow: auto; container-type: size; margin: 0 18px; padding: 0 10px 10px; scrollbar-width: thin; scrollbar-color: #d8cce9 #faf8fe; }
 /* Sloupec person má pevnou šířku, modely si rovnoměrně dělí zbytek a mají minimální šířku (--cols = počet modelů). */
 .comparison-table { --corner-col: 200px; --model-col: 300px; border-collapse: separate; border-spacing: 10px 0; margin: 0 -10px; width: max(calc(100% + 20px), calc(var(--corner-col) + var(--cols, 1) * var(--model-col) + 20px)); table-layout: fixed; }

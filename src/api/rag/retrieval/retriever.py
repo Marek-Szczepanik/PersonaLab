@@ -23,7 +23,7 @@ _results: OrderedDict[tuple[int, str, str], list[Document]] = OrderedDict()
 
 
 async def current_index() -> tuple[int, RagIndex] | None:
-    """Vrátí index z paměti; z disku ho načte jen poprvé nebo po nové indexaci."""
+    """Vrátí index z paměti, z disku ho načte jen poprvé nebo po nové indexaci."""
     global _index
     try:
         version = settings.index_path.stat().st_mtime_ns
@@ -71,7 +71,7 @@ async def search(index: RagIndex, persona_id: str, question: str) -> list[Docume
 
 
 async def retrieve(persona_id: str, question: str) -> RetrievalResult:
-    """Vrátí podklady persony; chybějící dokumenty nejsou chyba, nepřipravený index ano."""
+    """Vrátí podklady persony pro otázku."""
     if not persona_source_files(persona_id):
         return RetrievalResult()
     loaded = await current_index()

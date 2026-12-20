@@ -24,7 +24,7 @@ def persona_id(name: str) -> str:
 
 
 def load_personas() -> list[Persona]:
-    """Načte validní konfigurace; vadné soubory přeskočí. Nečitelná složka vyhodí OSError."""
+    """Načte konfigurace person a vadné soubory přeskočí."""
     personas = []
     for path in sorted(settings.personas_dir.glob("*.json")):
         if path.is_symlink():

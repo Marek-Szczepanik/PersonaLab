@@ -7,7 +7,7 @@ from langchain_core.documents import Document
 
 @dataclass
 class RetrievalResult:
-    """Úryvky předané modelu; prázdný seznam znamená personu bez podkladů."""
+    """Úryvky předané modelu, prázdný seznam znamená personu bez podkladů."""
 
     chunks: list[Document] = field(default_factory=list)
     warning: str | None = None
@@ -18,7 +18,7 @@ class RetrievalResult:
         return list(dict.fromkeys(chunk.metadata["source"] for chunk in self.chunks))
 
     def metadata(self) -> dict[str, object]:
-        """Údaje pro frontend; pocházejí z vyhledávání, nikoli z textu modelu."""
+        """Údaje o podkladech pro frontend."""
         context: dict[str, object] = {"mode": "documents" if self.chunks else "none", "sources": self.sources}
         if self.warning:
             context["warning"] = self.warning

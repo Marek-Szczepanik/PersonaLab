@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["models"])
 
 
 def supports_chat(info: ollama.ShowResponse | BaseException) -> bool:
-    """Ponechá modely, které umí generovat text; modely jen pro embeddings vynechá."""
+    """Ponechá jen modely, které umí generovat text."""
     if isinstance(info, BaseException) or info.capabilities is None:
         # Bez údajů o schopnostech model raději nabídneme, případná chyba se zobrazí u odpovědi.
         return True

@@ -23,7 +23,7 @@ def create_embeddings(model: str) -> OllamaEmbeddings:
 
 
 def persona_source_files(persona_id: str) -> list[Path]:
-    """Vrátí soubory .txt a .md přímo ve složce persony; symlinky a cesty mimo složku podkladů přeskočí."""
+    """Vrátí soubory .txt a .md ze složky persony."""
     folder = settings.documents_dir / persona_id
     if folder.is_symlink() or not folder.is_dir() or folder.resolve().parent != settings.documents_dir.resolve():
         return []
@@ -60,7 +60,7 @@ def save_index(embedding_model: str, sources: dict[str, dict[str, dict[str, Any]
 
 
 def load_index() -> RagIndex | None:
-    """Načte uložený index; None znamená, že indexace ještě neproběhla."""
+    """Načte uložený index, nebo vrátí None, pokud ještě neexistuje."""
     try:
         with settings.index_path.open(encoding="utf-8") as source:
             data = json.load(source)

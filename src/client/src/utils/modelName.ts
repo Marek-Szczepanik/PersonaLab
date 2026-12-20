@@ -1,4 +1,4 @@
-/** Zkrátí název modelu z Hugging Face na čitelnou podobu; běžné názvy z Ollamy ponechá. */
+/** Zkrátí dlouhý název modelu z Hugging Face. */
 export function displayModelName(model: string): string {
   if (!model.startsWith('hf.co/')) return model
   const name = model.split('/').pop() ?? model

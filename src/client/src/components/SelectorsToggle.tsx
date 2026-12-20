@@ -1,6 +1,6 @@
 import type { SelectorsToggleProps } from '../types/FormTypes'
 
-/** Skryje nebo zobrazí výběr person a modelů; ve skrytém stavu ukáže počet vybraných. */
+/** Skryje nebo zobrazí výběr person a modelů. */
 export default function SelectorsToggle({ open, personaCount, modelCount, onToggle }: SelectorsToggleProps) {
   return (
     <button type="button" className="selectors-toggle" aria-expanded={open} aria-controls="selectors" onClick={onToggle}>

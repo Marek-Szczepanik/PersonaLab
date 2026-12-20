@@ -1,4 +1,4 @@
-"""Stažení doporučených modelů do Ollamy; spouští se z kořene projektu příkazem python -m api.pull_models."""
+"""Stáhne doporučené modely do Ollamy."""
 
 import sys
 
@@ -34,7 +34,7 @@ def pull(client: ollama.Client, name: str) -> None:
 
 
 def main() -> int:
-    """Stáhne chybějící modely; už stažené přeskočí a chyba jednoho modelu nezastaví ostatní."""
+    """Stáhne chybějící modely a už stažené přeskočí."""
     try:
         names = recommended_models()
     except OSError:

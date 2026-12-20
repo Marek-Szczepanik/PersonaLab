@@ -6,5 +6,5 @@ export interface Persona {
   system_prompt: string
 }
 
-/** Údaje formuláře; bezpečné ID odvozuje backend. */
+/** Údaje formuláře pro novou osobnost. */
 export type PersonaCreate = Omit<Persona, 'id'>

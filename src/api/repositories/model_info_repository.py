@@ -12,7 +12,7 @@ _adapter = TypeAdapter(dict[str, ModelInfo])
 
 
 def load_model_info() -> dict[str, ModelInfo]:
-    """Vrátí údaje podle názvu modelu; chybějící nebo vadný soubor nebrání načtení modelů."""
+    """Vrátí údaje o modelu podle jeho názvu."""
     try:
         return _adapter.validate_json(settings.models_info_path.read_bytes())
     except FileNotFoundError:

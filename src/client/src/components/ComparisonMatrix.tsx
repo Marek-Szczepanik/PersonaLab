@@ -5,7 +5,7 @@ import type { ComparisonMatrixProps } from '../types/ComparisonTypes'
 import type { ModelDetails } from '../types/ModelTypes'
 import { displayModelName } from '../utils/modelName'
 
-/** Shrne výrobce, datum vydání a velikost modelu do jednoho řádku; neznámé údaje vynechá. */
+/** Shrne výrobce, datum vydání a velikost modelu do jednoho řádku. */
 function modelSummary(details?: ModelDetails): string {
   if (!details) return ''
   const parts = []

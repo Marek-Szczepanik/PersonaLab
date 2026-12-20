@@ -50,7 +50,7 @@ async def await_connected(operation: Awaitable[OperationResult], disconnected: a
 
 
 async def generate_comparison(data: ComparisonRequest, personas: dict[str, Persona], request: Request) -> AsyncIterator[str]:
-    """Průběžně předává text odpovědi; podporované přemýšlení vypíná pro rychlé porovnání."""
+    """Průběžně předává text odpovědi a vypíná přemýšlení modelu."""
     for model in data.models:
         for persona_id in data.persona_ids:
             yield encode_event(persona_id, model, "waiting")
@@ -68,7 +68,7 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                 completed_response = False
                 done_reason = None
                 try:
-                    # Podklady se hledají před generováním; i tuto fázi lze přeskočit nebo zastavit.
+                    # Podklady se hledají před generováním, i tuto fázi lze přeskočit nebo zastavit.
                     retrieval = await await_connected(retrieve(persona_id, data.question), disconnected)
                     if retrieval is None:
                         return

@@ -28,7 +28,7 @@ def length_rule() -> str:
 
 
 def build_messages(system_prompt: str, question: str, result: RetrievalResult) -> list[dict[str, str]]:
-    """Ke každé personě přidá omezení délky; s podklady navíc pravidla a oddělený blok podkladů."""
+    """Sestaví zprávy pro model, s podklady navíc přidá pravidla a blok podkladů."""
     if not result.chunks:
         return [{"role": "system", "content": f"{system_prompt}\n\n{length_rule()}"}, {"role": "user", "content": question}]
     return [

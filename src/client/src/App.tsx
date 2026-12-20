@@ -118,7 +118,7 @@ export default function App() {
     run.controller?.abort()
   }
 
-  /** Přeruší pouze konkrétní aktivní buňku; další kombinace pokračují. */
+  /** Přeruší jen aktivní buňku, ostatní kombinace pokračují. */
   function handleSkip(personaId: string, model: Model) {
     const run = comparisonRun.current
     if (run?.personaId === personaId && run.model === model && !run.stopped) run.controller?.abort()

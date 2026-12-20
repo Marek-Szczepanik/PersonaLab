@@ -12,7 +12,7 @@ export interface ComparisonRun {
   stopped: boolean
 }
 
-/** Podklady předané modelu podle backendového vyhledávání; nepochází z textu modelu. */
+/** Podklady předané modelu. */
 export interface RetrievalContext {
   mode: 'documents' | 'none'
   sources: string[]
@@ -55,7 +55,7 @@ export interface SourcesInfoProps {
   anonymous: boolean
 }
 
-/** Stav jediné karty; před odesláním otázky není výsledek přítomen. */
+/** Vlastnosti karty s odpovědí. */
 export interface AnswerCardProps {
   result?: ComparisonEvent
   anonymous: boolean

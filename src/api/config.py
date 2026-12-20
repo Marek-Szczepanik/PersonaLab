@@ -1,4 +1,4 @@
-"""Nastavení aplikace; každou hodnotu lze přepsat proměnnou prostředí PERSONALAB_* nebo souborem .env v kořeni projektu."""
+"""Nastavení aplikace, hodnoty lze přepsat proměnnými PERSONALAB_* nebo souborem .env."""
 
 from pathlib import Path
 
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     # Počet úryvků předaných modelu.
     top_k: int = Field(default=4, ge=1)
 
-    # Maximální počet vět odpovědi; jde o pokyn v promptu, ne o tvrdý limit.
+    # Maximální počet vět odpovědi, model ho dostane jako pokyn v promptu.
     max_answer_sentences: int = Field(default=5, ge=1)
 
     # Počet úryvků v jedné dávce embeddings.

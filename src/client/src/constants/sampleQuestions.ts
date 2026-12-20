@@ -1,6 +1,6 @@
 import type { SampleQuestionGroup } from '../types/QuestionTypes'
 
-/** Ukázkové otázky pro testování person a podkladů; lze je libovolně doplnit. */
+/** Ukázkové otázky pro testování person a podkladů. */
 export const sampleQuestionGroups: SampleQuestionGroup[] = [
   {
     label: 'Obecné',

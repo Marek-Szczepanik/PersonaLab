@@ -1,4 +1,4 @@
-"""Sestavení indexu podkladů person; spouští ho __main__.py příkazem python -m api.rag."""
+"""Sestaví index podkladů person."""
 
 import sys
 
@@ -18,7 +18,7 @@ MARKDOWN_HEADERS = [("#" * level, f"h{level}") for level in range(1, 7)]
 
 
 def split_document(text: str, suffix: str) -> list[str]:
-    """Markdown rozdělí podle nadpisů a ke každému úryvku přidá cestu nadpisů; text jen podle délky."""
+    """Rozdělí dokument na úryvky, Markdown navíc podle nadpisů."""
     if suffix.lower() != ".md":
         return RecursiveCharacterTextSplitter(chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap).split_text(text)
     parts = []
