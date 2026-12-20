@@ -1,20 +1,22 @@
-"""Načítání podkladů person a uložení či načtení lokálního indexu."""
+"""Načítání podkladů person a přístup k lokální vektorové databázi Chroma."""
 
 import hashlib
-import json
-import os
 from pathlib import Path
-from typing import Any
 
-from langchain_core.vectorstores import InMemoryVectorStore
+import chromadb
+from chromadb.api import ClientAPI
+from chromadb.config import Settings as ChromaSettings
+from langchain_chroma import Chroma
 from langchain_ollama import OllamaEmbeddings
 
 from api.config import settings
-from api.rag.rag_error import RagError
-from api.rag.rag_index import RagIndex
 
-# Verze formátu indexu.
-INDEX_FORMAT = 1
+# Verze uspořádání dat v kolekci.
+INDEX_FORMAT = 2
+# Název kolekce s úryvky všech person.
+COLLECTION_NAME = "chunks"
+# Soubor, podle kterého se pozná existující databáze.
+DATABASE_FILE = "chroma.sqlite3"
 
 
 def create_embeddings(model: str) -> OllamaEmbeddings:
@@ -23,7 +25,7 @@ def create_embeddings(model: str) -> OllamaEmbeddings:
 
 
 def persona_source_files(persona_id: str) -> list[Path]:
-    """Vrátí soubory .txt a .md ze složky persony."""
+    """Vrátí podporované soubory ze složky persony."""
     folder = settings.documents_dir / persona_id
     if folder.is_symlink() or not folder.is_dir() or folder.resolve().parent != settings.documents_dir.resolve():
         return []
@@ -39,46 +41,32 @@ def read_source(path: Path) -> tuple[str, str]:
     return data.decode("utf-8-sig"), hashlib.sha256(data).hexdigest()
 
 
-def save_index(embedding_model: str, sources: dict[str, dict[str, dict[str, Any]]], store: InMemoryVectorStore) -> None:
-    """Uloží index do jednoho souboru atomickou výměnou, takže nikdy nevznikne napůl zapsaný stav."""
-    settings.index_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = settings.index_path.with_name(f"{settings.index_path.name}.{os.getpid()}.tmp")
-    data = {
+def index_config(embedding_model: str) -> dict[str, str | int]:
+    """Nastavení, se kterým index vznikl, při jeho změně se index sestaví znovu."""
+    return {
         "format": INDEX_FORMAT,
         "embedding_model": embedding_model,
         "chunk_size": settings.chunk_size,
         "chunk_overlap": settings.chunk_overlap,
-        "sources": sources,
-        "store": store.store,
     }
-    try:
-        with temporary.open("w", encoding="utf-8") as output:
-            json.dump(data, output, ensure_ascii=False)
-        os.replace(temporary, settings.index_path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
-def load_index() -> RagIndex | None:
-    """Načte uložený index, nebo vrátí None, pokud ještě neexistuje."""
-    try:
-        with settings.index_path.open(encoding="utf-8") as source:
-            data = json.load(source)
-    except FileNotFoundError:
-        return None
-    except (OSError, ValueError) as error:
-        raise RagError("Index podkladů nelze načíst. Spusťte indexaci znovu.") from error
-    try:
-        if data["format"] != INDEX_FORMAT:
-            raise ValueError("Nepodporovaný formát indexu.")
-        entries = data["store"]
-        for chunk_id, entry in entries.items():
-            # Úložiště obsahuje jen prostá data, proto stačí ověřit jejich tvar.
-            if entry["id"] != chunk_id or not isinstance(entry["text"], str) or not isinstance(entry["vector"], list) \
-                    or not isinstance(entry["metadata"]["persona_id"], str) or not isinstance(entry["metadata"]["source"], str):
-                raise ValueError("Neplatný úryvek v indexu.")
-        store = InMemoryVectorStore(embedding=create_embeddings(data["embedding_model"]))
-        store.store = entries
-        return RagIndex(data["embedding_model"], data["sources"], store)
-    except (KeyError, TypeError, ValueError, AttributeError) as error:
-        raise RagError("Index podkladů je poškozený nebo zastaralého formátu. Spusťte indexaci znovu.") from error
+def database_exists() -> bool:
+    """Zjistí, jestli už indexace databázi vytvořila."""
+    return (settings.index_dir / DATABASE_FILE).is_file()
+
+
+def open_client() -> ClientAPI:
+    """Otevře lokální databázi bez odesílání telemetrie."""
+    settings.index_dir.mkdir(parents=True, exist_ok=True)
+    return chromadb.PersistentClient(path=str(settings.index_dir), settings=ChromaSettings(anonymized_telemetry=False))
+
+
+def open_store(client: ClientAPI, embedding_model: str) -> Chroma:
+    """Vektorové úložiště nad existující kolekcí s embeddings z Ollamy."""
+    return Chroma(
+        client=client,
+        collection_name=COLLECTION_NAME,
+        embedding_function=create_embeddings(embedding_model),
+        create_collection_if_not_exists=False,
+    )

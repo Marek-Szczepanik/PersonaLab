@@ -138,7 +138,13 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   # spouštějte z kořene projektu s aktivovaným virtuálním prostředím
   python -m api.rag
   ```
-- Indexace rozdělí dokumenty na úryvky, vytvoří jejich embeddings v Ollamě a uloží je do **data/rag_index/index.json**. Index se pokaždé sestaví celý znovu, takže neobsahuje duplicity ani smazané dokumenty. Složka **data/rag_index/** se do Gitu neukládá a lze ji kdykoli smazat a indexací vytvořit znovu.
+- Indexace rozdělí dokumenty na úryvky, vytvoří jejich embeddings v Ollamě a uloží je do lokální vektorové databáze Chroma ve složce **data/rag_index/**. Zpracují se jen nové a změněné soubory, úryvky smazaných souborů se odstraní, takže index neobsahuje duplicity.
+- Při změně embedding modelu nebo dělení na úryvky se index sestaví celý znovu. Celé sestavení lze vynutit i ručně:
+  ```bash
+  python -m api.rag --rebuild
+  ```
+- Složka **data/rag_index/** se do Gitu neukládá. Pokud se index poškodí, smažte ji při vypnutém backendu a spusťte indexaci znovu.
+- Indexaci lze spustit i za běhu backendu, nový index začne používat bez restartu. Během samotné indexace může vyhledávání krátce hlásit chybu.
 - Výchozí embedding model je **bge-m3**. Jiný model nastavíte v souboru **.env** (viz **Nastavení**), stáhnete ho a spustíte indexaci znovu.
 - Název použitého modelu se ukládá do indexu, aby vyhledávání vždy používalo stejný model jako indexace.
 - Před každou odpovědí se v indexu vyhledají nejrelevantnější úryvky dané osobnosti a předají se modelu spolu s otázkou. Všechny modely v jednom řádku matice dostanou stejné podklady.
@@ -182,5 +188,5 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - FastAPI 0.162 + Uvicorn 0.54 – backend a streamování odpovědí
 - Pydantic 2.14 + Pydantic Settings 2.16 – validace požadavků, konfigurací osobností a nastavení aplikace
 - Ollama 0.6 – lokální běh a volání jazykových modelů
-- LangChain Core 1.7 + LangChain Ollama 1.1 + LangChain Text Splitters 1.1 – dělení dokumentů, embeddings a vektorové úložiště
-- NumPy 2.5 – výpočet podobnosti embeddings
+- LangChain Core 1.7 + LangChain Ollama 1.1 + LangChain Text Splitters 1.1 – šablony promptů, generování, dělení dokumentů a embeddings
+- Chroma 1.5 + LangChain Chroma 1.2 – lokální vektorová databáze podkladů

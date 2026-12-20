@@ -1,15 +1,15 @@
 """Načtený index podkladů."""
 
 from dataclasses import dataclass
-from typing import Any
 
-from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_chroma import Chroma
 
 
 @dataclass
 class RagIndex:
-    """Načtený index včetně údajů o zaindexovaných souborech."""
+    """Otevřená kolekce úryvků a údaje o jejím stavu."""
 
+    # Revize se mění po každé indexaci, která index upravila.
+    revision: int
     embedding_model: str
-    sources: dict[str, dict[str, dict[str, Any]]]
-    store: InMemoryVectorStore
+    store: Chroma
