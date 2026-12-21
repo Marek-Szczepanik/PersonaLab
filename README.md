@@ -235,6 +235,7 @@ Kdo nemá výkonnou GPU, může porovnávat i velké modely běžící v národn
   ```
 - Vzor s popisem je v souboru **.env.example**.
 - Dostupné proměnné odpovídají polím třídy `Settings` s předponou `PERSONALAB_`, například `PERSONALAB_DOCUMENTS_DIR` pro složku s podklady. Relativní cesty se berou vůči kořeni projektu.
+- V **config.py** je jen nastavení, které má smysl měnit přes **.env**. Technické konstanty, jako jsou časové limity nebo velikosti dávek, jsou na začátku modulu, který je používá.
 - `PERSONALAB_MAX_ANSWER_SENTENCES` určuje, kolika větami nejvýše má model odpovídat. Jde o pokyn v promptu, menší modely ho mohou mírně překročit.
 - Po změně embedding modelu nebo dělení na úryvky spusťte indexaci znovu. Po úpravě **.env** restartujte backend.
 
@@ -244,8 +245,8 @@ Kdo nemá výkonnou GPU, může porovnávat i velké modely běžící v národn
   - **routers/** – endpointy
   - **schemas/** – datové třídy požadavků, výsledků a analýzy
   - **repositories/** – práce se soubory osobností, údajů o modelech a výsledků
-  - **rag/** – indexace podkladů (**indexing/**) a jejich vyhledávání a sestavení promptu (**retrieval/**)
-  - **generation/** – výběr modelu podle poskytovatele (Ollama, e-INFRA CZ) a měření času a tokenů
+  - **rag/** – soubory podkladů (**sources.py**), databáze Chroma (**store.py**), indexace (**indexing/**) a vyhledávání se sestavením promptu (**retrieval/**)
+  - **generation/** – poskytovatelé modelů Ollama a e-INFRA CZ (**providers.py**), generování odpovědí (**comparison.py**) a měření času a tokenů
   - **analysis/** – automatická analýza odpovědí a souhrn výsledků
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností

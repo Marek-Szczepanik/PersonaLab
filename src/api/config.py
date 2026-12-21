@@ -1,4 +1,7 @@
-"""Nastavení aplikace, hodnoty lze přepsat proměnnými PERSONALAB_* nebo souborem .env."""
+"""Nastavení, které lze změnit proměnnými PERSONALAB_* nebo souborem .env.
+
+Technické konstanty, které se běžně nemění, jsou v modulech, které je používají.
+"""
 
 from pathlib import Path
 from typing import Annotated
@@ -11,7 +14,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Nastavení cest, RAG a technických limitů s kontrolou hodnot."""
+    """Nastavení cest, podkladů, odpovědí a e-INFRA CZ s kontrolou hodnot."""
 
     model_config = SettingsConfigDict(
         env_prefix="PERSONALAB_",
@@ -19,6 +22,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    # Cesty k datům
 
     # Složka s konfiguracemi person.
     personas_dir: Path = PROJECT_DIR / "data" / "personas"
@@ -33,6 +38,8 @@ class Settings(BaseSettings):
     # Seznam doporučených modelů pro stažení.
     recommended_models_path: Path = PROJECT_DIR / "data" / "recommended_models.txt"
 
+    # Podklady a vyhledávání
+
     # Embedding model v Ollamě.
     embed_model: str = Field(default="bge-m3", min_length=1)
     # Podporované typy podkladů.
@@ -44,22 +51,21 @@ class Settings(BaseSettings):
     # Počet úryvků předaných modelu.
     top_k: int = Field(default=4, ge=1)
 
+    # Odpovědi
+
     # Maximální počet vět odpovědi, model ho dostane jako pokyn v promptu.
     max_answer_sentences: int = Field(default=5, ge=1)
 
-    # API klíč e-INFRA CZ, bez něj se modely e-INFRA nenabízejí.
+    # e-INFRA CZ
+
+    # API klíč, bez něj se modely e-INFRA nenabízejí.
     einfra_api_key: SecretStr | None = None
-    # Adresa API e-INFRA CZ kompatibilního s OpenAI.
+    # Adresa API kompatibilního s OpenAI.
     einfra_base_url: str = "https://llm.ai.e-infra.cz/v1/"
-    # Modely e-INFRA nabízené v aplikaci, v .env oddělené čárkou.
+    # Modely nabízené v aplikaci, v .env oddělené čárkou.
     einfra_models: Annotated[list[str], NoDecode] = [
         "qwen4.0-35b", "mistral-medium-3.5", "gemma4", "gpt-oss-120b", "glm-5.3-flash", "deepseek-v4.1-flash",
     ]
-
-    # Počet úryvků v jedné dávce embeddings.
-    embed_batch_size: int = Field(default=32, ge=1)
-    # Počet zapamatovaných výsledků vyhledávání.
-    search_cache_size: int = Field(default=64, ge=1)
 
     @field_validator("personas_dir", "documents_dir", "index_dir", "results_dir", "models_info_path", "recommended_models_path")
     @classmethod

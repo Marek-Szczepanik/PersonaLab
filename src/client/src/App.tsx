@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import ComparisonMatrix from './components/ComparisonMatrix'
 import CreatePersonaDialog from './components/CreatePersonaDialog'
 import ModelSelector from './components/ModelSelector'
@@ -8,12 +8,11 @@ import ResultsDownload from './components/ResultsDownload'
 import SelectorsToggle from './components/SelectorsToggle'
 import ServiceStatus from './components/ServiceStatus'
 import SummaryDialog from './components/SummaryDialog'
-import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
+import { useComparison } from './hooks/useComparison'
+import { useServiceStatus } from './hooks/useServiceStatus'
+import { errorMessage, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
 import type { Model, ModelDetails } from './types/ModelTypes'
-import type { HealthResponse } from './types/ApiTypes'
-import type { ComparisonEvent, ComparisonResults, ComparisonRun } from './types/ComparisonTypes'
-import { createRunId } from './utils/runId'
 import './App.css'
 
 /** Skládá rozhraní a udržuje výběry i průběžné výsledky porovnání. */
@@ -27,16 +26,12 @@ export default function App() {
   const [modelsLoading, setModelsLoading] = useState(true)
   const [personasError, setPersonasError] = useState('')
   const [modelsError, setModelsError] = useState('')
-  const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [backendError, setBackendError] = useState(false)
   const [selectorsOpen, setSelectorsOpen] = useState(true)
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
-  const [results, setResults] = useState<ComparisonResults>({})
-  const [runId, setRunId] = useState<string | null>(null)
-  const [comparing, setComparing] = useState(false)
-  const comparisonRun = useRef<ComparisonRun | null>(null)
+  const { health, backendError } = useServiceStatus()
+  const { results, runId, comparing, start, stop, skip, clear } = useComparison()
 
   /** Obnoví konfigurace person a zachová pouze platný výběr. */
   const loadPersonas = useCallback(async () => {
@@ -80,12 +75,7 @@ export default function App() {
       setSelectedModels(local.length > 0 ? local : data.models)
     }).catch(error => { if (active) setModelsError(errorMessage(error)) })
       .finally(() => { if (active) setModelsLoading(false) })
-    return () => {
-      active = false
-      const run = comparisonRun.current
-      comparisonRun.current = null
-      if (run) { run.stopped = true; run.controller?.abort() }
-    }
+    return () => { active = false }
   }, [])
 
   /** Zařadí uloženou konfiguraci do nabídky i aktuálního porovnání. */
@@ -94,117 +84,12 @@ export default function App() {
     setSelectedPersonas(current => [...new Set([...current, persona.id])])
     setPersonasError('')
     setCreateOpen(false)
-    setResults({})
+    clear()
   }
 
   const chosenPersonas = selectedPersonas.flatMap(id => personas.filter(persona => persona.id === id))
   const canSubmit = Boolean(question.trim() && chosenPersonas.length && selectedModels.length
     && !personasLoading && !modelsLoading && !comparing)
-
-  /** Aktualizuje pouze existující buňku aktuálního porovnání. */
-  function updateCell(event: ComparisonEvent) {
-    setResults(current => {
-      if (!current[event.persona_id]?.[event.model]) return current
-      return {
-        ...current,
-        [event.persona_id]: {
-          ...current[event.persona_id],
-          [event.model]: { ...current[event.persona_id][event.model], ...event },
-        },
-      }
-    })
-  }
-
-  /** Přeruší aktuální volání a zabrání spuštění dalších kombinací. */
-  function handleStop() {
-    const run = comparisonRun.current
-    if (!run) return
-    run.stopped = true
-    run.controller?.abort()
-  }
-
-  /** Přeruší jen aktivní buňku, ostatní kombinace pokračují. */
-  function handleSkip(personaId: string, model: Model) {
-    const run = comparisonRun.current
-    if (run?.personaId === personaId && run.model === model && !run.stopped) run.controller?.abort()
-  }
-
-  /** Volá kombinace postupně, aby šlo každé volání samostatně přerušit. */
-  async function handleCompare() {
-    if (!canSubmit || comparisonRun.current) return
-    const run: ComparisonRun = { controller: null, personaId: null, model: null, stopped: false }
-    comparisonRun.current = run
-    const id = createRunId()
-    setRunId(id)
-    setComparing(true)
-    setResults(Object.fromEntries(chosenPersonas.map(persona => [persona.id,
-      Object.fromEntries(selectedModels.map(model => [model, {
-        persona_id: persona.id, model, status: 'waiting',
-      }])),
-    ])))
-    try {
-      for (const model of selectedModels) {
-        for (const persona of chosenPersonas) {
-          if (run.stopped || comparisonRun.current !== run) return
-          const controller = new AbortController()
-          run.controller = controller
-          run.personaId = persona.id
-          run.model = model
-          let finished = false
-          let failure = 'Generování bylo přerušeno před dokončením odpovědi.'
-          try {
-            await compare({ question: question.trim(), persona_ids: [persona.id], models: [model], run_id: id }, event => {
-              if (comparisonRun.current !== run || controller.signal.aborted || run.stopped) return
-              if (event.persona_id !== persona.id || event.model !== model) return
-              finished = event.status === 'done' || event.status === 'error'
-              updateCell(event)
-            }, controller.signal)
-          } catch (error) {
-            failure = errorMessage(error)
-          } finally {
-            run.controller = null
-          }
-          if (comparisonRun.current !== run) return
-          if (!finished) {
-            updateCell({
-              persona_id: persona.id,
-              model,
-              status: controller.signal.aborted ? (run.stopped ? 'cancelled' : 'skipped') : 'error',
-              ...(controller.signal.aborted ? {} : { error: failure }),
-            })
-          }
-        }
-      }
-    } finally {
-      if (comparisonRun.current === run) {
-        setResults(current => Object.fromEntries(Object.entries(current).map(([personaId, cells]) => [personaId,
-          Object.fromEntries(Object.entries(cells).map(([model, cell]) => [model,
-            cell.status === 'waiting' || cell.status === 'generating'
-              ? run.stopped
-                ? { ...cell, status: 'cancelled' }
-                : { ...cell, status: 'error', error: 'Generování bylo přerušeno před dokončením odpovědi.' }
-              : cell,
-          ])),
-        ])))
-        comparisonRun.current = null
-        setComparing(false)
-      }
-    }
-  }
-
-  // Stav služeb se obnovuje průběžně, aby se projevilo i pozdější spuštění Ollamy.
-  useEffect(() => {
-    let active = true
-    const check = () => getHealth()
-      .then(data => { if (active) { setHealth(data); setBackendError(false) } })
-      .catch(() => { if (active) setBackendError(true) })
-    void check()
-    const timer = setInterval(() => void check(), 60000)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
-  }, [])
 
   return (
     <div className="app-shell">
@@ -220,7 +105,7 @@ export default function App() {
               selected={selectedPersonas}
               loading={personasLoading}
               error={personasError}
-              onChange={selected => { setSelectedPersonas(selected); setResults({}) }}
+              onChange={selected => { setSelectedPersonas(selected); clear() }}
               onCreate={() => setCreateOpen(true)}
               onRetry={() => void loadPersonas()}
             />
@@ -229,7 +114,7 @@ export default function App() {
               selected={selectedModels}
               loading={modelsLoading}
               error={modelsError}
-              onChange={selected => { setSelectedModels(models.filter(model => selected.includes(model))); setResults({}) }}
+              onChange={selected => { setSelectedModels(models.filter(model => selected.includes(model))); clear() }}
               onRetry={() => void loadModels()}
             />
           </fieldset>}
@@ -245,12 +130,12 @@ export default function App() {
               <button type="button" className="toolbar-button" onClick={() => setSummaryOpen(true)}>Souhrn</button>
             </div>
           </div>
-          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} results={results} onSkip={handleSkip} />
+          <ComparisonMatrix personas={chosenPersonas} models={selectedModels} modelDetails={modelDetails} results={results} onSkip={skip} />
           <QuestionForm
             question={question}
-            onChange={value => { setQuestion(value); setResults({}) }}
-            onSubmit={() => void handleCompare()}
-            onStop={handleStop}
+            onChange={value => { setQuestion(value); clear() }}
+            onSubmit={() => { if (canSubmit) void start(question, chosenPersonas, selectedModels) }}
+            onStop={stop}
             busy={comparing}
             canSubmit={canSubmit}
           />

@@ -12,6 +12,17 @@ export interface ComparisonRun {
   stopped: boolean
 }
 
+/** Stav a ovládání porovnání z hooku useComparison. */
+export interface ComparisonController {
+  results: ComparisonResults
+  runId: string | null
+  comparing: boolean
+  start: (question: string, personas: Persona[], models: Model[]) => Promise<void>
+  stop: () => void
+  skip: (personaId: string, model: Model) => void
+  clear: () => void
+}
+
 /** Podklady předané modelu. */
 export interface RetrievalContext {
   mode: 'documents' | 'none'

@@ -22,7 +22,10 @@ export interface ServiceIndicatorProps {
 }
 
 /** Poslední zjištěný stav služeb a informace, jestli backend přestal odpovídat. */
-export interface ServiceStatusProps {
+export interface ServiceHealth {
   health: HealthResponse | null
   backendError: boolean
 }
+
+/** Kontrolky zobrazují stav z hooku useServiceStatus. */
+export type ServiceStatusProps = ServiceHealth

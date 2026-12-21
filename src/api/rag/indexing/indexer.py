@@ -15,8 +15,9 @@ from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from api.config import PROJECT_DIR, settings
-from api.rag.index import COLLECTION_NAME, create_embeddings, index_config, open_client, open_store, persona_source_files, read_source
 from api.rag.rag_error import RagError
+from api.rag.sources import persona_source_files, read_source
+from api.rag.store import COLLECTION_NAME, create_embeddings, index_config, open_client, open_store
 from api.repositories.persona_repository import load_personas
 
 # Úrovně nadpisů, podle kterých se dělí Markdown.
@@ -37,6 +38,8 @@ def split_document(text: str, suffix: str) -> list[str]:
     return parts
 
 
+# Počet úryvků v jedné dávce embeddings.
+EMBED_BATCH_SIZE = 32
 # Nejvyšší počet ID v jednom mazání.
 DELETE_BATCH_SIZE = 1000
 
@@ -132,8 +135,8 @@ def update_index(collection: Collection, store: Chroma, sources: list[SourceFile
             continue
         print(f"  {source.persona_id}/{source.name}: úryvků {len(ids)}", flush=True)
         # Nové úryvky přepíšou staré se stejným ID, takže při chybě embeddings soubor z indexu nezmizí.
-        for start in range(0, len(source.chunks), settings.embed_batch_size):
-            batch = source.chunks[start:start + settings.embed_batch_size]
+        for start in range(0, len(source.chunks), EMBED_BATCH_SIZE):
+            batch = source.chunks[start:start + EMBED_BATCH_SIZE]
             store.add_documents(batch, ids=[str(chunk.id) for chunk in batch])
         delete_chunks(collection, sorted(set(old) - set(ids)))
         changed += 1

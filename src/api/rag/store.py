@@ -1,7 +1,6 @@
-"""Načítání podkladů person a přístup k lokální vektorové databázi Chroma."""
+"""Lokální vektorová databáze Chroma s úryvky podkladů všech person."""
 
-import hashlib
-from pathlib import Path
+from dataclasses import dataclass
 
 import chromadb
 from chromadb.api import ClientAPI
@@ -19,26 +18,19 @@ COLLECTION_NAME = "chunks"
 DATABASE_FILE = "chroma.sqlite3"
 
 
+@dataclass
+class RagIndex:
+    """Otevřená kolekce úryvků a údaje o jejím stavu."""
+
+    # Revize se mění po každé indexaci.
+    revision: int
+    embedding_model: str
+    store: Chroma
+
+
 def create_embeddings(model: str) -> OllamaEmbeddings:
     """Vytvoří klienta embeddings v Ollamě pro zadaný model."""
     return OllamaEmbeddings(model=model)
-
-
-def persona_source_files(persona_id: str) -> list[Path]:
-    """Vrátí podporované soubory ze složky persony."""
-    folder = settings.documents_dir / persona_id
-    if folder.is_symlink() or not folder.is_dir() or folder.resolve().parent != settings.documents_dir.resolve():
-        return []
-    return sorted(
-        (path for path in folder.iterdir() if path.suffix.lower() in settings.supported_suffixes and not path.is_symlink() and path.is_file()),
-        key=lambda path: path.name.casefold(),
-    )
-
-
-def read_source(path: Path) -> tuple[str, str]:
-    """Načte text v UTF-8 (případně s BOM) a vrátí ho spolu s otiskem SHA-256 obsahu."""
-    data = path.read_bytes()
-    return data.decode("utf-8-sig"), hashlib.sha256(data).hexdigest()
 
 
 def index_config(embedding_model: str) -> dict[str, str | int]:

@@ -11,13 +11,15 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
 from api.config import settings
-from api.rag.index import COLLECTION_NAME, INDEX_FORMAT, database_exists, open_client, open_store, persona_source_files, read_source
 from api.rag.rag_error import RagError
-from api.rag.rag_index import RagIndex
+from api.rag.sources import persona_source_files, read_source
+from api.rag.store import COLLECTION_NAME, INDEX_FORMAT, RagIndex, database_exists, open_client, open_store
 from api.rag.retrieval.retrieval_result import RetrievalResult
 
 # Návod k nové indexaci.
 REINDEX_HINT = "Spusťte indexaci příkazem python -m api.rag."
+# Počet zapamatovaných výsledků vyhledávání.
+SEARCH_CACHE_SIZE = 64
 
 # Otevřená databáze.
 _client: ClientAPI | None = None
@@ -129,7 +131,7 @@ async def retrieve(persona_id: str, question: str) -> RetrievalResult:
         if chunks is None:
             chunks = await search(index, persona_id, question)
             _results[key] = chunks
-            while len(_results) > settings.search_cache_size:
+            while len(_results) > SEARCH_CACHE_SIZE:
                 _results.popitem(last=False)
         else:
             _results.move_to_end(key)
