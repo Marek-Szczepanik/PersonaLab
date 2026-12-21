@@ -6,10 +6,12 @@ import PersonaSelector from './components/PersonaSelector'
 import QuestionForm from './components/QuestionForm'
 import ResultsDownload from './components/ResultsDownload'
 import SelectorsToggle from './components/SelectorsToggle'
+import ServiceStatus from './components/ServiceStatus'
 import SummaryDialog from './components/SummaryDialog'
 import { compare, errorMessage, getHealth, getModels, getPersonas } from './services/api'
 import type { Persona } from './types/PersonaTypes'
 import type { Model, ModelDetails } from './types/ModelTypes'
+import type { HealthResponse } from './types/ApiTypes'
 import type { ComparisonEvent, ComparisonResults, ComparisonRun } from './types/ComparisonTypes'
 import { createRunId } from './utils/runId'
 import './App.css'
@@ -25,7 +27,8 @@ export default function App() {
   const [modelsLoading, setModelsLoading] = useState(true)
   const [personasError, setPersonasError] = useState('')
   const [modelsError, setModelsError] = useState('')
-  const [apiStatus, setApiStatus] = useState('Připojování…')
+  const [health, setHealth] = useState<HealthResponse | null>(null)
+  const [backendError, setBackendError] = useState(false)
   const [selectorsOpen, setSelectorsOpen] = useState(true)
   const [question, setQuestion] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
@@ -72,12 +75,11 @@ export default function App() {
       if (!active) return
       setModels(data.models)
       setModelDetails(data.details)
-      setSelectedModels(data.models)
+      // Vzdálené modely se předvybírají jen tehdy, když žádný lokální model není.
+      const local = data.models.filter(model => data.details[model]?.provider !== 'einfra')
+      setSelectedModels(local.length > 0 ? local : data.models)
     }).catch(error => { if (active) setModelsError(errorMessage(error)) })
       .finally(() => { if (active) setModelsLoading(false) })
-    void getHealth().then(data => {
-      if (active) setApiStatus(data.status === 'ok' ? 'API připojeno' : 'Chyba API')
-    }).catch(() => { if (active) setApiStatus('Backend není dostupný') })
     return () => {
       active = false
       const run = comparisonRun.current
@@ -190,11 +192,25 @@ export default function App() {
     }
   }
 
+  // Stav služeb se obnovuje průběžně, aby se projevilo i pozdější spuštění Ollamy.
+  useEffect(() => {
+    let active = true
+    const check = () => getHealth()
+      .then(data => { if (active) { setHealth(data); setBackendError(false) } })
+      .catch(() => { if (active) setBackendError(true) })
+    void check()
+    const timer = setInterval(() => void check(), 60000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [])
+
   return (
     <div className="app-shell">
       <header className="site-header">
         <h1 className="brand">PersonaLab</h1>
-        <span className={`api-status${apiStatus === 'API připojeno' ? ' connected' : ''}`} role="status"><span />{apiStatus}</span>
+        <ServiceStatus health={health} backendError={backendError} />
       </header>
       <main className="workspace">
         <section className="comparison-panel" aria-label="Porovnání person a modelů">

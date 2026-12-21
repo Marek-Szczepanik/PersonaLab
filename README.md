@@ -25,8 +25,8 @@ Backend poskytuje tyto endpointy:
 
 | Endpoint | Popis |
 |---|---|
-| `GET /api/health` | dostupnost backendu |
-| `GET /api/models` | modely z Ollamy včetně údajů o výrobci |
+| `GET /api/health` | dostupnost backendu, Ollamy a e-INFRA CZ |
+| `GET /api/models` | modely z Ollamy a nastavené modely e-INFRA včetně údajů o výrobci |
 | `GET /api/personas`, `POST /api/personas` | seznam osobností a vytvoření nové |
 | `POST /api/compare` | generování odpovědí, proud NDJSON se stavy, podklady, textem, měřením a analýzou |
 | `GET /api/results/summary` | souhrn analýzy, s parametrem `run_id` jen za jedno porovnání |
@@ -96,6 +96,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   npm run dev
   ```
 - Otevřete [localhost:5173](http://localhost:5173).
+- Kontrolky vpravo nahoře ukazují stav **Backendu**, **Ollamy** a **e-INFRA**. Zelená znamená v pořádku, červená chybu a šedá nenastavenou e-INFRA, podrobnosti se zobrazí po najetí myší. Stav se obnovuje každou minutu.
 - Pomocí **+** vyberte osobnosti a modely, štítky odeberete tlačítkem **×**. Po načtení jsou vybrané všechny modely, seřazené podle velikosti od nejmenšího. Napište otázku, nebo ji vyberte v nabídce **Ukázková otázka**, a klikněte na **Odeslat**. Ukázkové otázky jsou v **src/client/src/constants/sampleQuestions.ts**.
 - Každá buňka matice zobrazuje stav **Čeká**, **Přemýšlí**, **Hotovo**, **Chyba**, **Přeskočeno** nebo **Zastaveno**. Text odpovědi se vypisuje průběžně.
 - **Přeskočit** přeruší aktuální buňku a pokračuje další, **Zastavit** ukončí celé porovnání. Už získaný text zůstane zobrazený.
@@ -141,6 +142,25 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
     "qwen3.5:9b": { "company": "Alibaba", "country": "CN", "released": "2026-03-02" }
   }
   ```
+
+## Modely z e-INFRA CZ
+
+Kdo nemá výkonnou GPU, může porovnávat i velké modely běžící v národní infrastruktuře e-INFRA CZ. Potřebný je účet MetaCentra nebo e-INFRA CZ.
+
+- Přihlaste se na [chat.ai.e-infra.cz](https://chat.ai.e-infra.cz) a v **Nastavení → Profil → API klíče** vygenerujte API klíč.
+- Zkopírujte **.env.example** na **.env** v kořeni projektu a doplňte klíč:
+  ```bash
+  PERSONALAB_EINFRA_API_KEY=sk-...
+  ```
+- Po restartu backendu se modely e-INFRA objeví v nabídce **+** u modelů s předponou `einfra:` a v záhlaví matice jsou označené **e-INFRA**. Pokud není k dispozici žádný lokální model, předvyberou se modely e-INFRA.
+- Nabízené modely určuje `PERSONALAB_EINFRA_MODELS` v **.env**, názvy oddělené čárkou. Dostupné názvy vypíše:
+  ```bash
+  curl -H "Authorization: Bearer <klíč>" https://llm.ai.e-infra.cz/v1/models
+  ```
+  Používejte konkrétní názvy modelů, ne obecné aliasy jako `mini` nebo `agentic`, které provozovatel může přesměrovat na jiný model.
+- Každý člen týmu používá vlastní klíč, sdílení klíčů podmínky e-INFRA zakazují. Na jeden účet lze poslat nejvýše 4 souběžné požadavky.
+- Modely e-INFRA jsou výrazně větší než lokální modely a jejich rychlost ovlivňuje i síť a vytížení serverů. Při srovnávání s lokálními modely s tím počítejte.
+- Embedding model pro podklady dál běží lokálně v Ollamě. Model **bge-m3** zvládne i počítač bez GPU, jen pomaleji.
 
 ## Podklady osobností
 
@@ -211,7 +231,9 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   PERSONALAB_CHUNK_OVERLAP=100
   PERSONALAB_TOP_K=4
   PERSONALAB_MAX_ANSWER_SENTENCES=5
+  PERSONALAB_EINFRA_API_KEY=sk-...
   ```
+- Vzor s popisem je v souboru **.env.example**.
 - Dostupné proměnné odpovídají polím třídy `Settings` s předponou `PERSONALAB_`, například `PERSONALAB_DOCUMENTS_DIR` pro složku s podklady. Relativní cesty se berou vůči kořeni projektu.
 - `PERSONALAB_MAX_ANSWER_SENTENCES` určuje, kolika větami nejvýše má model odpovídat. Jde o pokyn v promptu, menší modely ho mohou mírně překročit.
 - Po změně embedding modelu nebo dělení na úryvky spusťte indexaci znovu. Po úpravě **.env** restartujte backend.
@@ -223,7 +245,7 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
   - **schemas/** – datové třídy požadavků, výsledků a analýzy
   - **repositories/** – práce se soubory osobností, údajů o modelech a výsledků
   - **rag/** – indexace podkladů (**indexing/**) a jejich vyhledávání a sestavení promptu (**retrieval/**)
-  - **generation/** – měření času a tokenů při generování
+  - **generation/** – výběr modelu podle poskytovatele (Ollama, e-INFRA CZ) a měření času a tokenů
   - **analysis/** – automatická analýza odpovědí a souhrn výsledků
 - **src/client/** – webové rozhraní v Reactu
 - **data/personas/** – JSON konfigurace osobností
@@ -248,4 +270,5 @@ Ollama, backend a frontend se spouštějí v tomto pořadí, každý ve vlastní
 - Pydantic 2.14 + Pydantic Settings 2.16 – validace požadavků, konfigurací osobností a nastavení aplikace
 - Ollama 0.6 – lokální běh a volání jazykových modelů
 - LangChain Core 1.7 + LangChain Ollama 1.1 + LangChain Text Splitters 1.1 – šablony promptů, generování, dělení dokumentů a embeddings
+- LangChain OpenAI 1.7 – generování přes API e-INFRA CZ kompatibilní s OpenAI
 - Chroma 1.5 + LangChain Chroma 1.2 – lokální vektorová databáze podkladů

@@ -5,7 +5,7 @@ import type { ComparisonMatrixProps } from '../types/ComparisonTypes'
 import type { ModelDetails } from '../types/ModelTypes'
 import { displayModelName } from '../utils/modelName'
 
-/** Shrne výrobce, datum vydání a velikost modelu do jednoho řádku. */
+/** Shrne výrobce, datum vydání, velikost a případně vzdálený běh modelu do jednoho řádku. */
 function modelSummary(details?: ModelDetails): string {
   if (!details) return ''
   const parts = []
@@ -15,6 +15,7 @@ function modelSummary(details?: ModelDetails): string {
     parts.push(`${Number(month)}/${year}`)
   }
   if (details.size) parts.push(`${(details.size / 1e9).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} GB`)
+  if (details.provider === 'einfra') parts.push('e-INFRA')
   return parts.join(' · ')
 }
 

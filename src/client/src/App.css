@@ -1,9 +1,12 @@
 /* Aplikace vyplní celé okno, posouvá se jen matice. */
 .app-shell { height: 100svh; display: flex; flex-direction: column; padding: 0 32px 24px; }
 .site-header { flex-shrink: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 20px; }
-.api-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.api-status > span { width: 6px; height: 6px; border-radius: 50%; background: #b4a3bf; }
-.api-status.connected > span { background: #70aa8a; box-shadow: 0 0 0 4px #edf5ef; }
+.service-status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+.service-indicator { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
+.service-dot { width: 6px; height: 6px; border-radius: 50%; background: #b4a3bf; }
+.service-indicator.ok .service-dot { background: #70aa8a; box-shadow: 0 0 0 4px #edf5ef; }
+.service-indicator.error .service-dot { background: #c0566a; box-shadow: 0 0 0 4px #fbecef; }
+.service-indicator.off .service-dot { background: #d6cfdd; }
 .workspace { display: flex; flex: 1; min-height: 0; margin-top: 16px; }
 .comparison-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 5px 24px #39225504; }
 .comparison-panel > * { flex-shrink: 0; }
@@ -144,7 +147,7 @@
   .answer-card { min-height: 150px; }
   .site-header { min-height: 52px; }
   .brand { font-size: 20px; }
-  .api-status { font-size: 12px; }
+  .service-status { font-size: 12px; gap: 4px 12px; }
   .workspace { margin-top: 16px; }
   .selectors { grid-template-columns: 1fr; gap: 18px; padding: 20px 16px; }
   .matrix-toolbar { padding: 14px 16px; flex-wrap: wrap; }

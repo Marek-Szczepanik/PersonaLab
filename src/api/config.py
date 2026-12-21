@@ -1,9 +1,10 @@
 """Nastavení aplikace, hodnoty lze přepsat proměnnými PERSONALAB_* nebo souborem .env."""
 
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Kořen projektu.
 PROJECT_DIR = Path(__file__).resolve().parents[2]
@@ -46,6 +47,15 @@ class Settings(BaseSettings):
     # Maximální počet vět odpovědi, model ho dostane jako pokyn v promptu.
     max_answer_sentences: int = Field(default=5, ge=1)
 
+    # API klíč e-INFRA CZ, bez něj se modely e-INFRA nenabízejí.
+    einfra_api_key: SecretStr | None = None
+    # Adresa API e-INFRA CZ kompatibilního s OpenAI.
+    einfra_base_url: str = "https://llm.ai.e-infra.cz/v1/"
+    # Modely e-INFRA nabízené v aplikaci, v .env oddělené čárkou.
+    einfra_models: Annotated[list[str], NoDecode] = [
+        "qwen4.0-35b", "mistral-medium-3.5", "gemma4", "gpt-oss-120b", "glm-5.3-flash", "deepseek-v4.1-flash",
+    ]
+
     # Počet úryvků v jedné dávce embeddings.
     embed_batch_size: int = Field(default=32, ge=1)
     # Počet zapamatovaných výsledků vyhledávání.
@@ -56,6 +66,18 @@ class Settings(BaseSettings):
     def resolve_path(cls, value: Path) -> Path:
         """Relativní cesty bere vůči kořeni projektu, ne vůči aktuální složce."""
         return value if value.is_absolute() else PROJECT_DIR / value
+
+    @field_validator("einfra_api_key", mode="before")
+    @classmethod
+    def empty_key(cls, value: object) -> object:
+        """Prázdný klíč v .env znamená, že e-INFRA není nastavená."""
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("einfra_models", mode="before")
+    @classmethod
+    def split_models(cls, value: object) -> object:
+        """Seznam modelů z .env se zapisuje jako text oddělený čárkou."""
+        return [item.strip() for item in value.split(",") if item.strip()] if isinstance(value, str) else value
 
     @field_validator("supported_suffixes")
     @classmethod

@@ -5,34 +5,33 @@ import logging
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Mapping
 from datetime import datetime
-from functools import lru_cache
 
 import httpx
 import ollama
+import openai
 from anyio import CancelScope
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessageChunk
-from langchain_ollama import ChatOllama
+from langchain_core.messages.ai import UsageMetadata
 
 from api.analysis.analyzer import analyze_answer
 from api.config import settings
 from api.generation.generation_stats import GenerationStats
+from api.generation.providers import GENERATION_TIMEOUT, ProviderError, chat_model, einfra_name, is_einfra
 from api.rag.rag_error import RagError
 from api.rag.retrieval.prompt import build_messages
 from api.rag.retrieval.retrieval_result import RetrievalResult
 from api.rag.retrieval.retriever import retrieve
 from api.repositories.persona_repository import load_personas
 from api.repositories.result_repository import append_result
-from api.schemas.comparison_request import ComparisonRequest
 from api.schemas.answer_analysis import AnswerAnalysis
+from api.schemas.comparison_request import ComparisonRequest
 from api.schemas.comparison_result import ComparisonResult, ResultChunk, ResultSettings
 from api.schemas.persona import Persona
 
 router = APIRouter(prefix="/api", tags=["comparison"])
 logger = logging.getLogger(__name__)
-# Časový limit spojení s Ollamou.
-OLLAMA_TIMEOUT = httpx.Timeout(300, connect=10)
 
 
 def encode_event(persona_id: str, model: str, status: str, **details: object) -> str:
@@ -73,12 +72,6 @@ def save_result(
         logger.exception("Výsledek porovnání %s se nepodařilo uložit.", data.run_id)
 
 
-@lru_cache(maxsize=32)
-def chat_model(model: str, thinking: bool) -> ChatOllama:
-    """Sdílený chatovací model, u modelů s podporou přemýšlení ho vypne."""
-    return ChatOllama(model=model, reasoning=False if thinking else None, client_kwargs={"timeout": OLLAMA_TIMEOUT})
-
-
 async def generate_comparison(data: ComparisonRequest, personas: dict[str, Persona]) -> AsyncIterator[str]:
     """Průběžně předává text odpovědi, podklady a měření generování.
 
@@ -88,7 +81,7 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
         for persona_id in data.persona_ids:
             yield encode_event(persona_id, model, "waiting")
 
-    client = ollama.AsyncClient(timeout=OLLAMA_TIMEOUT)
+    client = ollama.AsyncClient(timeout=GENERATION_TIMEOUT)
     # Podpora přemýšlení se zjišťuje jednou pro každý model v požadavku.
     thinking_models: dict[str, bool] = {}
     stream: AsyncIterator[AIMessageChunk] | None = None
@@ -104,6 +97,8 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                 stats: GenerationStats | None = None
                 analysis: AnswerAnalysis | None = None
                 metadata: Mapping[str, object] = {}
+                usage: UsageMetadata | None = None
+                finish_reason: object = None
                 first_token = None
                 try:
                     # Podklady se hledají před generováním, i tuto fázi lze přeskočit nebo zastavit.
@@ -111,24 +106,29 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                     retrieval = await retrieve(persona_id, data.question)
                     retrieved = time.perf_counter()
                     yield encode_event(persona_id, model, "generating", context=retrieval.metadata())
-                    if model not in thinking_models:
+                    if is_einfra(model):
+                        thinking_models[model] = False
+                    elif model not in thinking_models:
                         info = await client.show(model)
                         thinking_models[model] = "thinking" in (info.capabilities or [])
                     thinking = thinking_models[model]
                     messages = build_messages(personas[persona_id].system_prompt, data.question, retrieval)
                     stream = chat_model(model, thinking).astream(messages)
                     async for chunk in stream:
-                        # Poslední část odpovědi nese důvod ukončení, počty tokenů a časy z Ollamy.
+                        # Ollama posílá důvod ukončení jako done_reason, API kompatibilní s OpenAI jako finish_reason.
+                        finish_reason = chunk.response_metadata.get("done_reason") or chunk.response_metadata.get("finish_reason") or finish_reason
                         if chunk.response_metadata.get("done"):
                             metadata = chunk.response_metadata
+                        if chunk.usage_metadata:
+                            usage = chunk.usage_metadata
                         if chunk.text:
                             first_token = first_token or time.perf_counter()
                             text += chunk.text
                             yield encode_event(persona_id, model, "generating", text=text)
-                    stats = GenerationStats.measure(started, retrieved, first_token, time.perf_counter(), metadata)
-                    if not metadata:
-                        error = "Spojení s Ollamou skončilo před dokončením odpovědi."
-                    elif metadata.get("done_reason") == "length":
+                    stats = GenerationStats.measure(started, retrieved, first_token, time.perf_counter(), metadata, usage)
+                    if finish_reason is None:
+                        error = "Spojení s modelem skončilo před dokončením odpovědi."
+                    elif finish_reason == "length":
                         error = "Model dosáhl limitu délky před dokončením odpovědi."
                     elif not text.strip() and thinking and stats.output_tokens:
                         # Přemýšlení se do odpovědi nepředává, model ale tokeny vygeneroval.
@@ -147,6 +147,20 @@ async def generate_comparison(data: ComparisonRequest, personas: dict[str, Perso
                     error = "Model neodpověděl v časovém limitu."
                 except ollama.ResponseError as exception:
                     error = f"Ollama: {exception.error}"
+                except ProviderError as exception:
+                    error = str(exception)
+                except openai.AuthenticationError:
+                    error = "e-INFRA odmítla API klíč, zkontrolujte PERSONALAB_EINFRA_API_KEY v .env."
+                except openai.RateLimitError:
+                    error = "e-INFRA: překročen limit požadavků, zkuste to za chvíli znovu."
+                except openai.NotFoundError:
+                    error = f"Model {einfra_name(model)} v e-INFRA není dostupný."
+                except openai.APITimeoutError:
+                    error = "Model neodpověděl v časovém limitu."
+                except openai.APIConnectionError:
+                    error = "e-INFRA není dostupná."
+                except openai.APIStatusError as exception:
+                    error = f"e-INFRA: chyba {exception.status_code}."
                 except Exception:
                     logger.exception("Generování selhalo pro personu %s a model %s.", persona_id, model)
                     error = "Odpověď se nepodařilo vygenerovat."
